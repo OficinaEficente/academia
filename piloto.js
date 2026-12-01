@@ -63,13 +63,14 @@ async function requestLogin() {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   const redirect = new URL("/piloto.html", location.origin);
-  localStorage.setItem(verifierKey, verifier);
-  return auth("otp?redirect_to=" + encodeURIComponent(redirect.href), {
+  const response = await auth("otp?redirect_to=" + encodeURIComponent(redirect.href), {
     email,
     create_user: false,
     code_challenge: base64url(new Uint8Array(digest)),
     code_challenge_method: "s256",
   });
+  if (response.ok) localStorage.setItem(verifierKey, verifier);
+  return response;
 }
 
 async function openSession(response) {
@@ -109,7 +110,11 @@ emailForm.addEventListener("submit", event => {
     email = byId("email").value.trim();
     const response = await requestLogin();
     if (!response.ok) {
-      message("Não foi possível enviar o link. Confira o e-mail de teste ou tente novamente mais tarde.");
+      if (response.status === 429) {
+        message("O limite de envio de e-mails foi atingido. Se você recebeu um link recente, use esse link. Caso contrário, aguarde antes de solicitar outro.");
+      } else {
+        message("Não foi possível enviar o link. Confira o e-mail de teste ou tente novamente mais tarde.");
+      }
       return;
     }
     codeForm.reset();
