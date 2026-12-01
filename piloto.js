@@ -2,7 +2,9 @@ const byId = id => document.getElementById(id);
 const emailForm = byId("email-form");
 const codeForm = byId("code-form");
 const session = byId("session");
-const watch = byId("watch");
+const classroom = byId("classroom");
+const trail = byId("course-trail");
+const lessonTitle = byId("lesson-title");
 const retryAccess = byId("retry-access");
 const player = byId("player");
 const verifierKey = "academia.pilot.pkce";
@@ -56,9 +58,11 @@ function resetSession(text) {
   token = undefined;
   localStorage.removeItem(verifierKey);
   sessionStorage.removeItem(sessionKey);
-  watch.hidden = true;
+  classroom.hidden = true;
+  byId("title").textContent = "Aula piloto do Palio";
   retryAccess.hidden = true;
   player.replaceChildren();
+  trail.replaceChildren();
   show("email");
   message(text);
 }
@@ -81,8 +85,45 @@ async function requestLogin() {
   return response;
 }
 
+function openLesson(lesson, selected) {
+  lessonTitle.textContent = lesson.title;
+  for (const button of trail.children) {
+    button.classList.toggle("current", button === selected);
+    button.setAttribute("aria-pressed", String(button === selected));
+  }
+  player.replaceChildren();
+  const mediaId = lesson.safevideo_media_id;
+  if (typeof mediaId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId)) {
+    player.textContent = "O vídeo desta aula ainda não está configurado.";
+    return;
+  }
+  const iframe = document.createElement("iframe");
+  iframe.src = "https://player.safevideo.com/" + mediaId;
+  iframe.title = lesson.title;
+  iframe.allowFullscreen = true;
+  iframe.referrerPolicy = "origin";
+  player.replaceChildren(iframe);
+}
+
+function openCourse(lessons) {
+  byId("title").textContent = "Curso de Direção Hidráulica do Palio";
+  message(lessons.length ? "" : "As aulas deste curso ainda não foram publicadas.");
+  if (!lessons.length) return;
+  const buttons = lessons.map(lesson => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = lesson.title;
+    button.addEventListener("click", () => openLesson(lesson, button));
+    return button;
+  });
+  trail.replaceChildren(...buttons);
+  classroom.hidden = false;
+  const first = Math.max(0, lessons.findIndex(lesson => lesson.slug === "primeira-aula"));
+  openLesson(lessons[first], buttons[first]);
+}
+
 async function checkAccess() {
-  watch.hidden = true;
+  classroom.hidden = true;
   retryAccess.hidden = true;
   message("Verificando o acesso ao curso…");
   try {
@@ -95,8 +136,19 @@ async function checkAccess() {
     }
     if (!response.ok) throw new Error("Access check failed");
     const courses = await response.json();
-    watch.hidden = !courses.some(course => course.course_slug === "palio");
-    message(watch.hidden ? "Esta conta ainda não tem acesso ao curso do Palio." : "Curso do Palio liberado.");
+    if (!courses.some(course => course.course_slug === "palio")) {
+      message("Esta conta ainda não tem acesso ao curso do Palio.");
+      return;
+    }
+    const lessons = await readData("academia_lessons", {
+      select: "slug,title,safevideo_media_id", course_slug: "eq.palio", order: "slug.asc",
+    });
+    if (lessons.status === 401) {
+      resetSession("Sua sessão expirou. Solicite um novo link para entrar.");
+      return;
+    }
+    if (!lessons.ok) throw new Error("Lesson list request failed");
+    openCourse(await lessons.json());
   } catch {
     retryAccess.hidden = false;
     message("Você entrou na Academia. A consulta de acesso falhou. Tente verificar novamente nesta tela.");
@@ -167,41 +219,6 @@ byId("change-email").addEventListener("click", () => {
 });
 byId("exit").addEventListener("click", () => {
   if (!busy) resetSession("Você saiu desta sessão de teste.");
-});
-
-watch.addEventListener("click", () => {
-  run(watch, async () => {
-    player.replaceChildren();
-    message("Carregando a aula…");
-    const response = await readData("academia_lessons", {
-      select: "safevideo_media_id", course_slug: "eq.palio", slug: "eq.primeira-aula", limit: "1",
-    });
-    if (response.status === 401) {
-      resetSession("Sua sessão expirou. Entre novamente.");
-      return;
-    }
-    if (!response.ok) {
-      message("Não foi possível consultar a aula. Tente novamente.");
-      return;
-    }
-    const [lesson] = await response.json();
-    if (!lesson) {
-      message("Aula indisponível para esta conta.");
-      return;
-    }
-    const mediaId = lesson.safevideo_media_id;
-    if (typeof mediaId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId)) {
-      message("O vídeo desta aula ainda não está configurado.");
-      return;
-    }
-    const iframe = document.createElement("iframe");
-    iframe.src = "https://player.safevideo.com/" + mediaId;
-    iframe.title = "Aula piloto do Palio";
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy = "origin";
-    player.replaceChildren(iframe);
-    message("Apresentação do conjunto");
-  });
 });
 
 const callback = new URL(location.href);
