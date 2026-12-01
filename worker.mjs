@@ -78,10 +78,24 @@ async function handleApi(request, env, pathname) {
   }
 }
 
+async function servePilotAsset(request, env) {
+  const url = new URL(request.url);
+  url.search = "";
+  const headers = new Headers(request.headers);
+  headers.delete("If-None-Match");
+  headers.delete("If-Modified-Since");
+  const asset = await env.ASSETS.fetch(new Request(url, { method: request.method, headers }));
+  const response = new Response(asset.body, asset);
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
 export default {
   fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/api/")) return handleApi(request, env, pathname);
+    if (pathname === "/piloto.html" || pathname === "/piloto.js") return servePilotAsset(request, env);
     return env.ASSETS.fetch(request);
   },
 };
