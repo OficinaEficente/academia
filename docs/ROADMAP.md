@@ -15,7 +15,17 @@ O botão de compra permanece legível e utilizável com teclado e no celular. A 
 
 ## Ponto de partida
 
-O repositório tem um protótipo estático em HTML, CSS e JavaScript, com capas, catálogo, busca, filtros, favoritos e progresso demonstrativo no navegador. O catálogo atual inclui Palio, Gol, Fiesta, S10/Blazer, Corsa, Monza e Peugeot. As telas ainda anunciam uma assinatura e simulam aulas. A conversão para compra avulsa reaproveita a identidade visual, as capas e a navegação. A inclusão do Civic e a política para compradores antigos entram na revisão de catálogo antes do lançamento.
+O repositório tem um protótipo estático em HTML, CSS e JavaScript, com capas, catálogo, busca, filtros, favoritos e progresso demonstrativo no navegador. O catálogo atual inclui Palio, Gol, Fiesta, S10/Blazer, Corsa, Monza e Peugeot. As telas ainda anunciam uma assinatura e simulam aulas. A conversão para compra avulsa reaproveita a identidade visual, as capas e a navegação. A Academia será lançada com **10 cursos**. O catálogo parte dos sete cursos do protótipo, inclui o Civic na lista planejada e reserva duas vagas para títulos a confirmar. O piloto técnico usa um curso em homologação. A estreia pública exige os dez cursos com capa, oferta, trilha e reprodução validadas.
+
+### Layout de referência
+
+Usar o próprio site da Academia como base visual. Preservar cabeçalho, destaque principal, identidade escura com dourado, capas, grade, busca e filtros. Usar a grade existente para organizar os dez cursos, inserir **Meus cursos** acima do catálogo e aplicar preto e branco somente à imagem das capas bloqueadas. Substituir os blocos de assinatura por ofertas avulsas dentro dos componentes existentes. Adaptar o diálogo de aulas para a trilha real e o player protegido.
+
+### O que aproveitar do Rio Web Starter
+
+O kit histórico do site Kari do Canto usa Next.js com Cloudflare/OpenNext, Supabase Auth no painel e, na versão 1.6.8, cursos publicados a partir de um CMS no Supabase. Vale reaproveitar os padrões de publicação de conteúdo, migrações SQL e separação de ambientes. Para a Academia, o frontend atual pode continuar estático com Supabase e funções de servidor. Isso preserva o layout e evita uma migração de framework para o lançamento.
+
+A integração de pagamento, permissões por compra e reprodução protegida será desenvolvida na Academia. As políticas do CMS histórico precisam de adaptação antes de qualquer reaproveitamento, com escrita editorial limitada a administradores e permissões de aluno limitadas à própria conta. A Academia terá configuração e credenciais próprias.
 
 ## Arquitetura proposta
 
@@ -23,7 +33,7 @@ O repositório tem um protótipo estático em HTML, CSS e JavaScript, com capas,
 | --- | --- |
 | Catálogo e área do aluno | Frontend existente, adaptado para login, estados de acesso e checkout. |
 | Autenticação e banco | Supabase Auth com login por link enviado ao e-mail e Postgres para catálogo, pedidos e permissões. Usar SMTP de produção. |
-| Processamento de pedidos | Funções de servidor para iniciar a compra, receber notificações, consultar pedidos na wBuy e reconciliar divergências. Supabase Edge Functions é a proposta inicial, sujeita à revisão do outro projeto. |
+| Processamento de pedidos | Funções de servidor para iniciar a compra, receber notificações, consultar pedidos na wBuy e reconciliar divergências. Supabase Edge Functions é a proposta inicial, a validar no piloto técnico. |
 | Venda | Checkout hospedado pela wBuy e um produto ou variante mapeado por curso. |
 | Reprodução | Vídeos no Eduzz SafeVideo. A Academia verifica o acesso à aula no servidor antes de entregar o player. A viabilidade da proteção no provedor é verificada no piloto. |
 
@@ -55,16 +65,15 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 
 | Etapa | Entrega | Critério de aceite |
 | --- | --- | --- |
-| 0. Descoberta e piloto técnico | Revisar o site de referência quando o contexto chegar. Escolher um curso piloto, cadastrar oferta wBuy, mapear estados do gateway e testar uma aula SafeVideo no domínio previsto. | Pedido de teste consultável com item e status corretos. Vínculo com a conta e proteção do player demonstrados ou limitação registrada para decisão. |
+| 0. Descoberta e piloto técnico | Aplicar os padrões selecionados do kit de referência. Escolher um curso piloto, cadastrar oferta wBuy, mapear estados do gateway e testar uma aula SafeVideo no domínio previsto. | Pedido de teste consultável com item e status corretos. Vínculo com a conta e proteção do player demonstrados ou limitação registrada para decisão. |
 | 1. Conta e catálogo | Login, **Meus cursos**, catálogo completo, detalhes das ofertas e capas bloqueadas em preto e branco. Atualizar a comunicação de assinatura para compra avulsa. | Visitante, aluno sem compra e aluno com um curso veem os estados corretos no celular e no desktop. Abrir URL direta exige permissão de acesso. |
 | 2. Compra e liberação | Checkout, notificações, consulta autenticada, conciliação e recuperação de compras. | Testar pagamento aprovado e pendente, duplicidade, eventos fora de ordem, cancelamento, estorno, divergência de e-mail, webhook indisponível e recompra. |
 | 3. Aulas e progresso | Trilha real, player protegido e progresso persistido por aluno. | O comprador assiste e retoma em outro dispositivo. Conta sem acesso não recebe o player. A revogação bloqueia novas aberturas e segue a política de expiração validada no piloto. |
-| 4. Lançamento | Revisar todo o catálogo, mapear as ofertas, cadastrar as aulas, configurar alertas e preparar atendimento. | Fazer um teste ponta a ponta por oferta antes de publicar seu botão de compra. Suporte consegue localizar um pedido, explicar o bloqueio e reprocessar a concessão com registro de auditoria. |
+| 4. Lançamento | Preparar os 10 cursos para a estreia, incluindo capas, ofertas, trilhas, alertas e atendimento. | Validar os dez cursos em homologação, da oferta à abertura da aula, antes de publicar o catálogo de lançamento. Suporte consegue localizar um pedido, explicar o bloqueio e reprocessar a concessão com registro de auditoria. |
 
 ## Decisões em aberto
 
-- **Referência do outro site** — revisar checkout, autenticação, modelo de permissões, hospedagem e código reutilizável quando o contexto for recebido.
-- **Catálogo inicial** — confirmar Civic, preços, SKUs ou variantes da wBuy e IDs privados das aulas.
+- **Catálogo inicial** — confirmar os dois títulos restantes, preços, SKUs ou variantes da wBuy e referências privadas das aulas para os dez cursos.
 - **Compras anteriores** — decidir se os compradores da Eduzz entram na Academia e em quais condições. Se houver migração, importar apenas permissões verificadas, com origem registrada e tratamento de duplicidades e divergências de identidade.
 - **Operação** — definir domínio, duração do acesso, fluxo de suporte, retenção de registros e regras de estorno quando a integração expuser informações parciais.
 
