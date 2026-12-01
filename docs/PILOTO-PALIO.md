@@ -18,9 +18,9 @@ As chamadas usam `Authorization: Bearer <token da sessão do aluno>`. Sem sessã
 
 ## Tela de teste
 
-Abra `/piloto.html` no domínio de homologação autorizado no SafeVideo. Use uma chave de publicação do Supabase com prefixo `sb_publishable_` na configuração do Worker. No Supabase de homologação, configure o modelo de e-mail de login para exibir `{{ .Token }}` e cadastrar as duas contas de teste sem habilitar a criação de conta por esta tela. Use `primeira-aula` como slug da aula. Cadastre o identificador da mídia diretamente no Supabase.
+Abra `/piloto.html` no domínio de homologação autorizado no SafeVideo. Use uma chave de publicação do Supabase com prefixo `sb_publishable_` na configuração do Worker. Em **Authentication → URL Configuration → Redirect URLs**, autorize a URL exata da tela, sem alterar a Site URL do Funil. O login por link usa PKCE e precisa ser concluído no mesmo navegador em que o link foi solicitado. Use contas de teste já cadastradas. Use `primeira-aula` como slug da aula. Cadastre o identificador da mídia diretamente no Supabase.
 
-A tela usa a sessão em memória durante o teste. Ao atualizar a página, solicite outro código.
+A tela usa a sessão em memória durante o teste. Ao atualizar a página, solicite outro link.
 
 ## Produto de teste na wBuy
 

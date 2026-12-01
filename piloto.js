@@ -4,6 +4,7 @@ const codeForm = byId("code-form");
 const session = byId("session");
 const watch = byId("watch");
 const player = byId("player");
+const verifierKey = "academia.pilot.pkce";
 let config;
 let email;
 let token;
@@ -47,24 +48,73 @@ async function run(button, task) {
 
 function resetSession(text) {
   token = undefined;
+  localStorage.removeItem(verifierKey);
   watch.hidden = true;
   player.replaceChildren();
   show("email");
   message(text);
 }
 
+function base64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function requestLogin() {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const redirect = new URL("/piloto.html", location.origin);
+  localStorage.setItem(verifierKey, verifier);
+  return auth("otp?redirect_to=" + encodeURIComponent(redirect.href), {
+    email,
+    create_user: false,
+    code_challenge: base64url(new Uint8Array(digest)),
+    code_challenge_method: "s256",
+  });
+}
+
+async function openSession(response) {
+  const data = await response.json();
+  if (!data.access_token) throw new Error("Missing session");
+  token = data.access_token;
+  const access = await api("/api/me/courses");
+  if (access.status === 401) {
+    resetSession("Entre novamente para continuar.");
+    return;
+  }
+  if (!access.ok) throw new Error("Access check failed");
+  const { courses } = await access.json();
+  watch.hidden = !courses.includes("palio");
+  show("session");
+  message(watch.hidden ? "Esta conta ainda não tem acesso ao curso do Palio." : "Curso do Palio liberado.");
+}
+
+async function finishLogin(code) {
+  const verifier = localStorage.getItem(verifierKey);
+  if (!verifier) {
+    resetSession("Abra o link no mesmo navegador ou solicite um novo link.");
+    return;
+  }
+  const response = await auth("token?grant_type=pkce", { auth_code: code, code_verifier: verifier });
+  if (!response.ok) {
+    resetSession("Link inválido ou expirado. Solicite um novo link.");
+    return;
+  }
+  localStorage.removeItem(verifierKey);
+  await openSession(response);
+}
+
 emailForm.addEventListener("submit", event => {
   event.preventDefault();
   run(emailForm.querySelector("button"), async () => {
     email = byId("email").value.trim();
-    const response = await auth("otp", { email, create_user: false });
+    const response = await requestLogin();
     if (!response.ok) {
-      message("Não foi possível enviar o código. Confira o e-mail de teste ou tente novamente mais tarde.");
+      message("Não foi possível enviar o link. Confira o e-mail de teste ou tente novamente mais tarde.");
       return;
     }
     codeForm.reset();
     show("code");
-    message("Confira seu e-mail e digite o código nesta página.");
+    message("Abra o link recebido no mesmo navegador. Se o e-mail mostrar um código, digite-o abaixo.");
     byId("code").focus();
   });
 });
@@ -77,19 +127,8 @@ codeForm.addEventListener("submit", event => {
       message("Código inválido ou expirado. Confira a mensagem ou solicite um novo código.");
       return;
     }
-    const data = await response.json();
-    if (!data.access_token) throw new Error("Missing session");
-    token = data.access_token;
-    const access = await api("/api/me/courses");
-    if (access.status === 401) {
-      resetSession("Entre novamente para continuar.");
-      return;
-    }
-    if (!access.ok) throw new Error("Access check failed");
-    const { courses } = await access.json();
-    watch.hidden = !courses.includes("palio");
-    show("session");
-    message(watch.hidden ? "Esta conta ainda não tem acesso ao curso do Palio." : "Curso do Palio liberado.");
+    localStorage.removeItem(verifierKey);
+    await openSession(response);
   });
 });
 
@@ -127,12 +166,23 @@ watch.addEventListener("click", () => {
   });
 });
 
+const callback = new URL(location.href);
+const callbackCode = callback.searchParams.get("code");
+const callbackError = callback.searchParams.has("error") || new URLSearchParams(callback.hash.slice(1)).has("error");
+if (callbackCode || callbackError || callback.hash) history.replaceState(null, "", callback.pathname);
+
 try {
   const response = await fetch("/api/pilot/config");
   if (!response.ok) throw new Error("Missing configuration");
   config = await response.json();
-  show("email");
-  message("Entre com uma conta cadastrada para testar o acesso.");
+  if (callbackCode && !callbackError) {
+    message("Validando o link de acesso…");
+    await finishLogin(callbackCode);
+  } else {
+    show("email");
+    message(callbackError ? "O link expirou ou é inválido. Solicite um novo link." : "Entre com uma conta cadastrada para testar o acesso.");
+  }
 } catch {
-  message("O login do piloto aguarda a configuração do Supabase.");
+  if (config) resetSession("Não foi possível concluir o login. Solicite um novo link.");
+  else message("O login do piloto aguarda a configuração do Supabase.");
 }
