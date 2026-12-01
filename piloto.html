@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Piloto Palio | Academia da Direção Hidráulica</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { width:min(100% - 2rem, 780px); margin:3rem auto }
+    section { background:var(--panel); padding:clamp(1rem, 4vw, 2rem); border-radius:12px }
+    form { display:grid; gap:12px; max-width:380px; margin-top:1.25rem }
+    input { padding:10px; width:100% }
+    button:disabled { opacity:.6; cursor:wait }
+    iframe { width:100%; aspect-ratio:16/9; border:0; margin-top:1.25rem; display:block }
+    [hidden] { display:none !important }
+  </style>
+  <script type="module" src="/piloto.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="/demo.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
+  <main>
+    <section aria-labelledby="title">
+      <p class="eyebrow">HOMOLOGAÇÃO</p>
+      <h1 id="title">Aula piloto do Palio</h1>
+      <p id="status" role="status">Carregando o login…</p>
+      <form id="email-form" hidden>
+        <label for="email">E-mail da conta de teste</label>
+        <input id="email" name="email" autocomplete="email" type="email" required>
+        <button class="primary">Enviar código</button>
+      </form>
+      <form id="code-form" hidden>
+        <label for="code">Código recebido por e-mail</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required>
+        <button class="primary">Entrar</button>
+        <button id="change-email" class="secondary" type="button">Trocar e-mail</button>
+      </form>
+      <div id="session" hidden>
+        <button id="watch" class="primary" hidden>Assistir à aula</button>
+        <button id="exit" class="secondary">Sair</button>
+        <div id="player"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

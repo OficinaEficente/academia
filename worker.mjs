@@ -39,8 +39,15 @@ async function getPlayer(env, mediaId) {
 
 async function handleApi(request, env, pathname) {
   const route = lessonRoute.exec(pathname);
-  if (pathname !== "/api/me/courses" && !route) return json({ error: "Rota indisponível." }, 404);
+  if (pathname !== "/api/me/courses" && pathname !== "/api/pilot/config" && !route) return json({ error: "Rota indisponível." }, 404);
   if (request.method !== "GET") return json({ error: "Método inválido." }, 405, { Allow: "GET" });
+  if (pathname === "/api/pilot/config") {
+    const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = env;
+    if (!url || !key || !key.startsWith("sb_publishable_")) {
+      return json({ error: "Login do piloto em configuração." }, 503);
+    }
+    return json({ url, key });
+  }
   const token = request.headers.get("Authorization");
   if (!token || !/^Bearer \S+$/i.test(token)) return json({ error: "Entre na sua conta." }, 401);
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
