@@ -6,6 +6,7 @@ const watch = byId("watch");
 const retryAccess = byId("retry-access");
 const player = byId("player");
 const verifierKey = "academia.pilot.pkce";
+const sessionKey = "academia.pilot.session";
 let config;
 let email;
 let token;
@@ -29,8 +30,12 @@ async function auth(path, data) {
   });
 }
 
-async function api(path) {
-  return fetch(path, { headers: { Authorization: "Bearer " + token } });
+function readData(table, params) {
+  const url = new URL("/rest/v1/" + table, config.url);
+  url.search = new URLSearchParams(params);
+  return fetch(url, {
+    headers: { apikey: config.key, Authorization: "Bearer " + token },
+  });
 }
 
 async function run(button, task) {
@@ -50,6 +55,7 @@ async function run(button, task) {
 function resetSession(text) {
   token = undefined;
   localStorage.removeItem(verifierKey);
+  sessionStorage.removeItem(sessionKey);
   watch.hidden = true;
   retryAccess.hidden = true;
   player.replaceChildren();
@@ -80,10 +86,8 @@ async function checkAccess() {
   retryAccess.hidden = true;
   message("Verificando o acesso ao curso…");
   try {
-    const url = new URL("/rest/v1/academia_entitlements", config.url);
-    url.search = new URLSearchParams({ select: "course_slug", course_slug: "eq.palio", limit: "1" });
-    const response = await fetch(url, {
-      headers: { apikey: config.key, Authorization: "Bearer " + token },
+    const response = await readData("academia_entitlements", {
+      select: "course_slug", course_slug: "eq.palio", limit: "1",
     });
     if (response.status === 401) {
       resetSession("Sua sessão expirou. Solicite um novo link para entrar.");
@@ -103,6 +107,7 @@ async function openSession(response) {
   const data = await response.json();
   if (!data.access_token) throw new Error("Missing session");
   token = data.access_token;
+  sessionStorage.setItem(sessionKey, token);
   show("session");
   await checkAccess();
 }
@@ -167,27 +172,35 @@ byId("exit").addEventListener("click", () => {
 watch.addEventListener("click", () => {
   run(watch, async () => {
     player.replaceChildren();
-    const response = await api("/api/courses/palio/lessons/primeira-aula/player");
+    message("Carregando a aula…");
+    const response = await readData("academia_lessons", {
+      select: "safevideo_media_id", course_slug: "eq.palio", slug: "eq.primeira-aula", limit: "1",
+    });
     if (response.status === 401) {
       resetSession("Sua sessão expirou. Entre novamente.");
       return;
     }
-    if (response.status === 404) {
+    if (!response.ok) {
+      message("Não foi possível consultar a aula. Tente novamente.");
+      return;
+    }
+    const [lesson] = await response.json();
+    if (!lesson) {
       message("Aula indisponível para esta conta.");
       return;
     }
-    if (!response.ok) {
-      message("O player está indisponível. Confira a configuração do piloto.");
+    const mediaId = lesson.safevideo_media_id;
+    if (typeof mediaId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId)) {
+      message("O vídeo desta aula ainda não está configurado.");
       return;
     }
-    const { playerUrl } = await response.json();
     const iframe = document.createElement("iframe");
-    iframe.src = playerUrl;
+    iframe.src = "https://player.safevideo.com/" + mediaId;
     iframe.title = "Aula piloto do Palio";
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "origin";
     player.replaceChildren(iframe);
-    message("Player da aula carregado.");
+    message("Apresentação do conjunto");
   });
 });
 
@@ -203,6 +216,9 @@ try {
   if (callbackCode && !callbackError) {
     message("Validando o link de acesso…");
     await finishLogin(callbackCode);
+  } else if (!callbackError && (token = sessionStorage.getItem(sessionKey))) {
+    show("session");
+    await checkAccess();
   } else {
     show("email");
     message(callbackError ? "O link expirou ou é inválido. Solicite um novo link." : "Entre com uma conta cadastrada para testar o acesso.");

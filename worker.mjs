@@ -70,7 +70,12 @@ async function handleApi(request, env, pathname) {
     });
     if (!rows) return json({ error: "Entre na sua conta." }, 401);
     if (!rows.length) return json({ error: "Aula indisponível para esta conta." }, 404);
-    const playerUrl = await getPlayer(env, rows[0].safevideo_media_id);
+    const mediaId = rows[0].safevideo_media_id;
+    const pilotEmbed = course === "palio" && lesson === "primeira-aula" &&
+      typeof mediaId === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId);
+    const playerUrl = pilotEmbed
+      ? "https://player.safevideo.com/" + mediaId
+      : await getPlayer(env, mediaId);
     if (!playerUrl) return json({ error: "Player em configuração." }, 503);
     return json({ playerUrl });
   } catch {
