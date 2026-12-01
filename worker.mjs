@@ -1,0 +1,80 @@
+const lessonRoute = /^\/api\/courses\/([a-z0-9]+(?:-[a-z0-9]+)*)\/lessons\/([a-z0-9]+(?:-[a-z0-9]+)*)\/player$/;
+
+function json(data, status = 200, extraHeaders = {}) {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...extraHeaders },
+  });
+}
+
+async function getRows(env, token, table, filters) {
+  const url = new URL(`/rest/v1/${table}`, env.SUPABASE_URL);
+  url.search = new URLSearchParams(filters);
+  const response = await fetch(url, {
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: token },
+    redirect: "error",
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error("Supabase request failed");
+  return response.json();
+}
+
+async function getPlayer(env, mediaId) {
+  if (!env.SAFEVIDEO_ACCESS_TOKEN) return null;
+  const endpoint = `https://api.eduzz.com/safevideo/v1/medias/${encodeURIComponent(mediaId)}/embed`;
+  const response = await fetch(endpoint, {
+    headers: { Accept: "application/json", Authorization: `Bearer ${env.SAFEVIDEO_ACCESS_TOKEN}` },
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("SafeVideo request failed");
+  const { link } = await response.json();
+  const source = /^\s*<iframe\b[^>]*?\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(link ?? "");
+  if (!source) throw new Error("Invalid SafeVideo embed");
+  const url = new URL(source[1] ?? source[2] ?? source[3]);
+  if (url.origin !== "https://player.safevideo.com" || url.username || url.password) {
+    throw new Error("Unexpected SafeVideo player origin");
+  }
+  return url.href;
+}
+
+async function handleApi(request, env, pathname) {
+  const route = lessonRoute.exec(pathname);
+  if (pathname !== "/api/me/courses" && !route) return json({ error: "Rota indisponível." }, 404);
+  if (request.method !== "GET") return json({ error: "Método inválido." }, 405, { Allow: "GET" });
+  const token = request.headers.get("Authorization");
+  if (!token || !/^Bearer \S+$/i.test(token)) return json({ error: "Entre na sua conta." }, 401);
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    return json({ error: "Integração em configuração." }, 503);
+  }
+
+  try {
+    if (!route) {
+      const rows = await getRows(env, token, "academia_entitlements", {
+        select: "course:academia_courses!inner(slug)",
+        order: "course_slug.asc",
+      });
+      if (!rows) return json({ error: "Entre na sua conta." }, 401);
+      return json({ courses: [...new Set(rows.map(row => row.course.slug))] });
+    }
+
+    const [, course, lesson] = route;
+    const rows = await getRows(env, token, "academia_lessons", {
+      select: "safevideo_media_id", course_slug: `eq.${course}`, slug: `eq.${lesson}`, limit: "1",
+    });
+    if (!rows) return json({ error: "Entre na sua conta." }, 401);
+    if (!rows.length) return json({ error: "Aula indisponível para esta conta." }, 404);
+    const playerUrl = await getPlayer(env, rows[0].safevideo_media_id);
+    if (!playerUrl) return json({ error: "Player em configuração." }, 503);
+    return json({ playerUrl });
+  } catch {
+    return json({ error: "Serviço temporariamente indisponível." }, 502);
+  }
+}
+
+export default {
+  fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/api/")) return handleApi(request, env, pathname);
+    return env.ASSETS.fetch(request);
+  },
+};
