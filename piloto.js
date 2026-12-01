@@ -3,6 +3,7 @@ const emailForm = byId("email-form");
 const codeForm = byId("code-form");
 const session = byId("session");
 const watch = byId("watch");
+const retryAccess = byId("retry-access");
 const player = byId("player");
 const verifierKey = "academia.pilot.pkce";
 let config;
@@ -50,6 +51,7 @@ function resetSession(text) {
   token = undefined;
   localStorage.removeItem(verifierKey);
   watch.hidden = true;
+  retryAccess.hidden = true;
   player.replaceChildren();
   show("email");
   message(text);
@@ -73,21 +75,39 @@ async function requestLogin() {
   return response;
 }
 
+async function checkAccess() {
+  watch.hidden = true;
+  retryAccess.hidden = true;
+  message("Verificando o acesso ao curso…");
+  try {
+    const url = new URL("/rest/v1/academia_entitlements", config.url);
+    url.search = new URLSearchParams({ select: "course_slug", course_slug: "eq.palio", limit: "1" });
+    const response = await fetch(url, {
+      headers: { apikey: config.key, Authorization: "Bearer " + token },
+    });
+    if (response.status === 401) {
+      resetSession("Sua sessão expirou. Solicite um novo link para entrar.");
+      return;
+    }
+    if (!response.ok) throw new Error("Access check failed");
+    const courses = await response.json();
+    watch.hidden = !courses.some(course => course.course_slug === "palio");
+    message(watch.hidden ? "Esta conta ainda não tem acesso ao curso do Palio." : "Curso do Palio liberado.");
+  } catch {
+    retryAccess.hidden = false;
+    message("Você entrou na Academia. A consulta de acesso falhou. Tente verificar novamente nesta tela.");
+  }
+}
+
 async function openSession(response) {
   const data = await response.json();
   if (!data.access_token) throw new Error("Missing session");
   token = data.access_token;
-  const access = await api("/api/me/courses");
-  if (access.status === 401) {
-    resetSession("Entre novamente para continuar.");
-    return;
-  }
-  if (!access.ok) throw new Error("Access check failed");
-  const { courses } = await access.json();
-  watch.hidden = !courses.includes("palio");
   show("session");
-  message(watch.hidden ? "Esta conta ainda não tem acesso ao curso do Palio." : "Curso do Palio liberado.");
+  await checkAccess();
 }
+
+retryAccess.addEventListener("click", () => run(retryAccess, checkAccess));
 
 async function finishLogin(code) {
   const verifier = localStorage.getItem(verifierKey);
