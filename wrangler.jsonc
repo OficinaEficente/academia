@@ -10,5 +10,10 @@
       "/api/*"
     ]
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://acdskpcmcglfwhablhxg.supabase.co",
+      "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_mtVruW8I6oJ-TJHnKRbDOA_VDiNovR0"
+    }
+  }
 }
