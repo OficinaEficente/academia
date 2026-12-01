@@ -7,11 +7,11 @@ Cada compra libera um curso na conta do aluno. O catálogo continua visível por
 | Estado | O que aparece | Ação |
 | --- | --- | --- |
 | Curso adquirido | Capa colorida, rótulo **Liberado** e progresso | **Assistir** ou **Continuar** |
-| Curso disponível para compra | Capa em preto e branco, cadeado, rótulo **Bloqueado**, descrição e preço | **Comprar curso**, com checkout wBuy |
+| Curso disponível para compra | Capa em preto e branco, cadeado, rótulo **Bloqueado**, descrição e preço | **Comprar curso**, que abre a página de vendas do curso |
 | Pedido em processamento | Capa em preto e branco e mensagem **Aguardando confirmação do pagamento** | **Ver pedido** |
 | Acesso revogado | Curso volta ao estado bloqueado e deixa de abrir o player | **Comprar curso** ou consultar o pedido |
 
-O botão de compra permanece legível e utilizável com teclado e no celular. A mesma regra vale para qualquer destaque na página inicial. O visitante pode ver a oferta e será orientado a entrar ou criar uma conta antes de seguir para o checkout.
+O botão de compra permanece legível e utilizável com teclado e no celular. A mesma regra vale para qualquer destaque na página inicial. O visitante pode abrir a página de vendas e comprar sem criar conta na Academia. Exemplo: [página do Palio](https://palio.oficinaeficiente.com.br/) → checkout wBuy → pagamento confirmado → acesso na Academia.
 
 ## Ponto de partida
 
@@ -31,16 +31,16 @@ A integração de pagamento, permissões por compra e reprodução protegida ser
 
 | Responsabilidade | Implementação inicial |
 | --- | --- |
-| Catálogo e área do aluno | Frontend existente, adaptado para login, estados de acesso e checkout. |
+| Catálogo e área do aluno | Frontend existente, adaptado para login, estados de acesso e links para as páginas de vendas. |
 | Autenticação e banco | Supabase Auth com login por link enviado ao e-mail e Postgres para catálogo, pedidos e permissões. Usar SMTP de produção. |
-| Processamento de pedidos | Funções de servidor para iniciar a compra, receber notificações, consultar pedidos na wBuy e reconciliar divergências. Supabase Edge Functions é a proposta inicial, a validar no piloto técnico. |
-| Venda | Checkout hospedado pela wBuy e um produto ou variante mapeado por curso. |
+| Processamento de pedidos | Funções de servidor para receber notificações, consultar pedidos na wBuy e reconciliar divergências. Supabase Edge Functions é a proposta inicial, a validar no piloto técnico. |
+| Venda | Cada página de vendas encaminha ao checkout hospedado pela wBuy. Cada produto ou variante é mapeado a um curso. |
 | Reprodução | Vídeos no Eduzz SafeVideo. A Academia verifica o acesso à aula no servidor antes de entregar o player. A viabilidade da proteção no provedor é verificada no piloto. |
 
 Dados mínimos:
 
 - **Cursos e aulas** — slug, título, descrição, capa, ordem e publicação. A referência do vídeo fica em tabela privada.
-- **Ofertas** — ID do produto ou da variante na wBuy, curso correspondente, preço exibido e destino do checkout. O preço efetivo é o do checkout.
+- **Ofertas** — ID do produto ou da variante na wBuy, curso correspondente, preço exibido, URL da página de vendas e destino do checkout. O preço efetivo é o do checkout.
 - **Pedidos e itens** — identificador externo, conta vinculada, status, data da última confirmação e itens mapeados.
 - **Permissões por item** — vínculo entre conta, curso e origem da concessão. Um estorno revoga a concessão daquele item. Outro pedido válido para o mesmo curso continua dando acesso.
 - **Eventos e progresso** — registro de processamento do webhook para retry e auditoria, mais posição ou conclusão por conta e aula.
@@ -49,11 +49,11 @@ No banco, cada aluno pode consultar somente seus pedidos, permissões e progress
 
 ## Do checkout à liberação
 
-1. O aluno entra na Academia com e-mail verificado e seleciona **Comprar curso**. O backend registra a intenção de compra e abre a oferta correspondente na wBuy.
-2. Preferir uma referência opaca da intenção se ela for preservada no pedido pela wBuy. Se o checkout não oferecer esse vínculo, conciliar com o e-mail verificado da conta e o e-mail do pedido confirmado pela API. Divergências vão para recuperação com verificação do e-mail do comprador ou revisão pelo suporte. O número do pedido sozinho não comprova a identidade.
+1. A pessoa visita a página de vendas do curso, como `palio.oficinaeficiente.com.br`, e segue para o checkout da wBuy. A compra pode incluir um ou mais cursos e dispensa cadastro prévio na Academia.
+2. A wBuy envia a notificação do pedido à Academia. Após consultar o pedido na API, o servidor vincula os itens ao e-mail informado no checkout. Se já houver conta com esse e-mail verificado, os cursos aparecem em **Meus cursos**. Se ainda não houver, o acesso fica reservado até a pessoa confirmar o mesmo e-mail pelo link de primeiro acesso. Divergências seguem para atendimento com verificação da identidade do comprador.
 3. Ao receber pedidos ou mudanças de status, registrar a notificação de forma durável e responder com sucesso após o registro. Confirmar no piloto os métodos HTTP, o formato e a autenticação disponíveis. Tratar a notificação como gatilho e consultar a wBuy no servidor para confirmar loja, pedido, itens e status antes de conceder ou revogar acesso.
-4. Atualizar pedido, itens e permissões em uma transação idempotente. Eventos duplicados e atrasados precisam convergir para o estado atual confirmado, sem reativar uma permissão com uma notificação antiga. Pedidos pendentes continuam bloqueados. Confirmar os estados efetivos de pagamento, cancelamento, estorno, estorno parcial e contestação com o gateway da loja.
-5. No retorno do checkout, mostrar **Aguardando confirmação do pagamento** até o backend confirmar a compra. Rodar reconciliação periódica e alertar quando eventos falharem repetidamente. A wBuy documenta que pode desativar um webhook após falhas consecutivas.
+4. Atualizar pedido, itens e permissões em uma transação idempotente. Liberar todos os cursos correspondentes aos itens pagos e mapeados do pedido. Itens sem mapeamento ficam registrados para atendimento. Eventos duplicados e atrasados precisam convergir para o estado atual confirmado, sem reativar uma permissão com uma notificação antiga. Pedidos pendentes continuam bloqueados. Confirmar os estados efetivos de pagamento, cancelamento, estorno, estorno parcial e contestação com o gateway da loja.
+5. Quando a wBuy permitir configurar o retorno, direcionar o comprador à Academia para consultar o pedido. Para compras confirmadas, enviar o link de primeiro acesso ao e-mail da compra quando necessário. Se o pedido ainda estiver pendente, mostrar **Aguardando confirmação do pagamento** ao comprador identificado. Rodar reconciliação periódica e alertar quando eventos falharem repetidamente. A wBuy documenta que pode desativar um webhook após falhas consecutivas.
 
 ## Validação do SafeVideo
 
@@ -67,7 +67,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 | --- | --- | --- |
 | 0. Descoberta e piloto técnico | Aplicar os padrões selecionados do kit de referência. Escolher um curso piloto, cadastrar oferta wBuy, mapear estados do gateway e testar uma aula SafeVideo no domínio previsto. | Pedido de teste consultável com item e status corretos. Vínculo com a conta e proteção do player demonstrados ou limitação registrada para decisão. |
 | 1. Conta e catálogo | Login, **Meus cursos**, catálogo completo, detalhes das ofertas e capas bloqueadas em preto e branco. Atualizar a comunicação de assinatura para compra avulsa. | Visitante, aluno sem compra e aluno com um curso veem os estados corretos no celular e no desktop. Abrir URL direta exige permissão de acesso. |
-| 2. Compra e liberação | Checkout, notificações, consulta autenticada, conciliação e recuperação de compras. | Testar pagamento aprovado e pendente, duplicidade, eventos fora de ordem, cancelamento, estorno, divergência de e-mail, webhook indisponível e recompra. |
+| 2. Compra e liberação | Links das páginas de vendas para os checkouts wBuy, notificações, consulta autenticada, primeiro acesso e recuperação de compras. | Testar compra a partir de uma página de vendas, pedido com um curso e com vários cursos, comprador novo e recorrente, pagamento aprovado e pendente, duplicidade, eventos fora de ordem, cancelamento, estorno, divergência de e-mail, webhook indisponível e recompra. |
 | 3. Aulas e progresso | Trilha real, player protegido e progresso persistido por aluno. | O comprador assiste e retoma em outro dispositivo. Conta sem acesso não recebe o player. A revogação bloqueia novas aberturas e segue a política de expiração validada no piloto. |
 | 4. Lançamento | Preparar os 10 cursos para a estreia, incluindo capas, ofertas, trilhas, alertas e atendimento. | Validar os dez cursos em homologação, da oferta à abertura da aula, antes de publicar o catálogo de lançamento. Suporte consegue localizar um pedido, explicar o bloqueio e reprocessar a concessão com registro de auditoria. |
 
