@@ -18,9 +18,11 @@
     #lesson-title { margin-top:0 }
     iframe { width:100%; aspect-ratio:16/9; border:0; display:block; border-radius:6px; background:#090d12 }
     #course-trail button { font-size:.875rem }
+    .lesson-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; margin-top:1.25rem }
+    #downloads { display:flex; flex-wrap:wrap; gap:.65rem; padding:0; list-style:none }
     [hidden] { display:none !important }
   </style>
-  <script type="module" src="/piloto.js?v=7"></script>
+  <script type="module" src="/piloto.js?v=8"></script>
 </head>
 <body>
   <header><a class="brand" href="/demo.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
@@ -43,12 +45,18 @@
       <div id="session" hidden>
         <div class="session-actions">
           <button id="retry-access" class="primary" hidden>Verificar acesso novamente</button>
+          <a id="admin-link" class="secondary" href="/painel.html" hidden>Painel de aulas</a>
           <button id="exit" class="secondary">Sair</button>
         </div>
         <div id="classroom" class="lesson-layout" hidden>
           <div aria-labelledby="lesson-title">
             <h2 id="lesson-title"></h2>
             <div id="player"></div>
+            <div id="lesson-text" class="lesson-text" hidden></div>
+            <div id="lesson-materials" hidden>
+              <h3>Downloads</h3>
+              <ul id="downloads"></ul>
+            </div>
           </div>
           <aside aria-labelledby="trail-title">
             <h3 id="trail-title">Trilha do curso</h3>

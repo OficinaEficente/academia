@@ -1,0 +1,200 @@
+import { downloadMaterial, materialMime, materialUrl } from "/academia-materiais.js";
+
+const byId = id => document.getElementById(id);
+const course = byId("course");
+const lesson = byId("lesson");
+const form = byId("lesson-form");
+const upload = byId("upload-form");
+const status = byId("editor-status");
+const feedback = byId("editor-feedback");
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const mediaPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+let config;
+let token;
+let lessons = [];
+let busy = false;
+
+async function data(table, { filters = {}, method = "GET", body } = {}) {
+  const url = new URL("/rest/v1/" + table, config.url);
+  url.search = new URLSearchParams(filters);
+  const headers = { apikey: config.key, Authorization: "Bearer " + token };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    headers.Prefer = "return=representation";
+  }
+  const response = await fetch(url, { method, headers, body: JSON.stringify(body), cache: "no-store" });
+  if (response.status === 401) throw new Error("Sessão expirada. Volte à Academia para entrar novamente.");
+  if (!response.ok) throw new Error("O painel não conseguiu concluir esta operação.");
+  return response.status === 204 ? undefined : response.json();
+}
+
+async function perform(action) {
+  if (busy) return;
+  busy = true;
+  for (const id of ["course", "lesson", "lesson-fields", "upload-fields"]) byId(id).disabled = true;
+  feedback.textContent = "";
+  try {
+    await action();
+  } catch (error) {
+    feedback.textContent = error instanceof Error ? error.message : "Não foi possível concluir a operação.";
+  } finally {
+    for (const id of ["course", "lesson", "lesson-fields", "upload-fields"]) byId(id).disabled = false;
+    busy = false;
+  }
+}
+
+function mediaId(value) {
+  if (!value) return null;
+  if (mediaPattern.test(value)) return value;
+  let parsed;
+  try { parsed = new URL(value); } catch { return null; }
+  const id = parsed.pathname.slice(1).replace(/\/$/, "");
+  return parsed.origin === "https://player.safevideo.com" && mediaPattern.test(id) ? id : null;
+}
+
+function lessonFilters() {
+  return { course_slug: "eq." + course.value, lesson_slug: "eq." + lesson.value };
+}
+
+async function updateMaterials() {
+  const list = byId("material-list");
+  list.replaceChildren();
+  if (!lesson.value) return;
+  const materials = await data("academia_lesson_materials", {
+    filters: { select: "id,filename,object_path", ...lessonFilters(), order: "created_at.asc" },
+  });
+  if (!materials.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "Nenhum arquivo anexado.";
+    list.append(empty);
+    return;
+  }
+  for (const material of materials) {
+    const row = document.createElement("li");
+    row.className = "row";
+    const name = document.createElement("span");
+    name.textContent = material.filename;
+    const download = document.createElement("button");
+    download.className = "secondary";
+    download.textContent = "Baixar";
+    download.addEventListener("click", () => perform(async () => {
+      try { await downloadMaterial(config, token, material); }
+      catch { throw new Error("Não foi possível baixar o arquivo."); }
+    }));
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "Remover da aula";
+    remove.addEventListener("click", () => perform(async () => {
+      await data("academia_lesson_materials", { method: "DELETE", filters: { id: "eq." + material.id } });
+      await updateMaterials();
+      feedback.textContent = "Arquivo removido da aula.";
+    }));
+    row.append(name, download, remove);
+    list.append(row);
+  }
+}
+
+async function showLesson() {
+  const entry = lessons.find(item => item.slug === lesson.value);
+  byId("lesson-title").value = entry?.title ?? "";
+  byId("lesson-slug").value = entry?.slug ?? "";
+  byId("lesson-slug").readOnly = Boolean(entry);
+  byId("lesson-position").value = entry?.position ?? (lessons.length ? lessons.at(-1).position + 1 : 0);
+  byId("lesson-video").value = entry?.safevideo_media_id ?? "";
+  byId("lesson-body").value = entry?.body ?? "";
+  byId("lesson-published").checked = entry?.published ?? false;
+  byId("attachments").hidden = !entry;
+  upload.reset();
+  await updateMaterials();
+}
+
+async function loadLessons(selected = "") {
+  lessons = await data("academia_lessons", { filters: {
+    select: "slug,title,body,position,safevideo_media_id,published",
+    course_slug: "eq." + course.value,
+    order: "position.asc,slug.asc",
+  } });
+  lesson.replaceChildren(new Option("Nova aula", ""), ...lessons.map(entry =>
+    new Option(entry.title + (entry.published ? "" : " (rascunho)"), entry.slug)));
+  lesson.value = lessons.some(entry => entry.slug === selected) ? selected : "";
+  await showLesson();
+}
+
+course.addEventListener("change", () => perform(() => loadLessons()));
+lesson.addEventListener("change", () => perform(showLesson));
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  perform(async () => {
+    const title = byId("lesson-title").value.trim();
+    const slug = byId("lesson-slug").value.trim();
+    const video = byId("lesson-video").value.trim();
+    const id = mediaId(video);
+    if (!title || !slugPattern.test(slug)) throw new Error("Informe o título e um identificador com letras minúsculas, números e hífens.");
+    if (video && !id) throw new Error("Informe um ID ou link válido do player SafeVideo.");
+    const body = {
+      title, safevideo_media_id: id, body: byId("lesson-body").value,
+      position: Number(byId("lesson-position").value), published: byId("lesson-published").checked,
+    };
+    if (lesson.value) {
+      const updated = await data("academia_lessons", { method: "PATCH", body, filters: { course_slug: "eq." + course.value, slug: "eq." + lesson.value } });
+      if (!updated.length) throw new Error("A aula não pôde ser alterada.");
+    } else {
+      await data("academia_lessons", { method: "POST", body: { ...body, slug, course_slug: course.value } });
+    }
+    await loadLessons(slug);
+    feedback.textContent = "Aula salva.";
+  });
+});
+
+upload.addEventListener("submit", event => {
+  event.preventDefault();
+  perform(async () => {
+    const file = byId("file").files[0];
+    if (!file || !lesson.value) return;
+    const extension = file.name.split(".").pop().toLowerCase();
+    const type = Object.hasOwn(materialMime, extension) && materialMime[extension];
+    if (!type || !file.size || file.size > 25 * 1024 * 1024 || file.name.length > 255) {
+      throw new Error("Escolha um arquivo compatível de até 25 MB.");
+    }
+    const path = course.value + "/" + lesson.value + "/" + crypto.randomUUID() + "." + extension;
+    const response = await fetch(materialUrl(config, path), {
+      method: "POST",
+      headers: {
+        apikey: config.key, Authorization: "Bearer " + token, "Content-Type": type, "x-upsert": "false",
+      },
+      body: file,
+    });
+    if (!response.ok) throw new Error("O arquivo não pôde ser enviado ao armazenamento da Academia.");
+    await data("academia_lesson_materials", { method: "POST", body: {
+      course_slug: course.value, lesson_slug: lesson.value, filename: file.name, object_path: path,
+    } });
+    upload.reset();
+    await updateMaterials();
+    feedback.textContent = "Arquivo anexado.";
+  });
+});
+
+try {
+  token = sessionStorage.getItem("academia.pilot.session");
+  if (!token) {
+    status.textContent = "Entre pela página da Academia para acessar o painel.";
+  } else {
+    const response = await fetch("/api/pilot/config", { cache: "no-store" });
+    if (!response.ok) throw new Error("Configuração do painel indisponível.");
+    config = await response.json();
+    const staff = await data("academia_staff", { filters: { select: "user_id", limit: "1" } });
+    if (!staff.length) {
+      status.textContent = "Esta conta não tem permissão para editar aulas.";
+    } else {
+      const courses = await data("academia_courses", { filters: { select: "slug,title", order: "title.asc" } });
+      if (!courses.length) throw new Error("Nenhum curso cadastrado.");
+      course.replaceChildren(...courses.map(item => new Option(item.title, item.slug)));
+      await loadLessons("primeira-aula");
+      status.textContent = "";
+      byId("editor").hidden = false;
+    }
+  }
+} catch (error) {
+  status.textContent = error instanceof Error ? error.message : "O painel está indisponível.";
+}

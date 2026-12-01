@@ -1,3 +1,5 @@
+import { downloadMaterial } from "/academia-materiais.js";
+
 const byId = id => document.getElementById(id);
 const emailForm = byId("email-form");
 const codeForm = byId("code-form");
@@ -5,6 +7,9 @@ const session = byId("session");
 const classroom = byId("classroom");
 const trail = byId("course-trail");
 const lessonTitle = byId("lesson-title");
+const lessonText = byId("lesson-text");
+const lessonMaterials = byId("lesson-materials");
+let lessonRequest = 0;
 const retryAccess = byId("retry-access");
 const player = byId("player");
 const verifierKey = "academia.pilot.pkce";
@@ -22,6 +27,7 @@ function show(step) {
   emailForm.hidden = step !== "email";
   codeForm.hidden = step !== "code";
   session.hidden = step !== "session";
+  if (step === "session") void updateStaffLink();
 }
 
 async function auth(path, data) {
@@ -55,6 +61,9 @@ async function run(button, task) {
 }
 
 function resetSession(text) {
+  lessonRequest += 1;
+  byId("admin-link").hidden = true;
+  lessonMaterials.hidden = true;
   token = undefined;
   localStorage.removeItem(verifierKey);
   sessionStorage.removeItem(sessionKey);
@@ -85,8 +94,59 @@ async function requestLogin() {
   return response;
 }
 
+async function updateStaffLink() {
+  const current = token;
+  try {
+    const response = await readData("academia_staff", { select: "user_id", limit: "1" });
+    if (!response.ok) return;
+    const staff = await response.json();
+    if (current === token) byId("admin-link").hidden = !staff.length;
+  } catch {
+    if (current === token) byId("admin-link").hidden = true;
+  }
+}
+
+async function showMaterials(lesson, request) {
+  lessonMaterials.hidden = true;
+  const list = byId("downloads");
+  list.replaceChildren();
+  try {
+    const response = await readData("academia_lesson_materials", {
+      select: "id,filename,object_path", course_slug: "eq.palio",
+      lesson_slug: "eq." + lesson.slug, order: "created_at.asc",
+    });
+    if (!response.ok) throw new Error("Downloads unavailable");
+    const entries = await response.json();
+    if (request !== lessonRequest || !entries.length) return;
+    for (const material of entries) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.textContent = "Baixar " + material.filename;
+      button.addEventListener("click", () => run(button, async () => {
+        try { await downloadMaterial(config, token, material); }
+        catch { message("Não foi possível baixar o arquivo. Confira a sessão e tente novamente."); }
+      }));
+      item.append(button);
+      list.append(item);
+    }
+    lessonMaterials.hidden = false;
+  } catch {
+    if (request !== lessonRequest) return;
+    const error = document.createElement("li");
+    error.textContent = "Não foi possível carregar os downloads desta aula.";
+    list.replaceChildren(error);
+    lessonMaterials.hidden = false;
+  }
+}
+
 function openLesson(lesson, selected) {
+  const request = ++lessonRequest;
   lessonTitle.textContent = lesson.title;
+  lessonText.textContent = lesson.body;
+  lessonText.hidden = !lesson.body.trim();
+  void showMaterials(lesson, request);
   for (const button of trail.children) {
     button.classList.toggle("current", button === selected);
     button.setAttribute("aria-pressed", String(button === selected));
@@ -94,9 +154,10 @@ function openLesson(lesson, selected) {
   player.replaceChildren();
   const mediaId = lesson.safevideo_media_id;
   if (typeof mediaId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId)) {
-    player.textContent = "O vídeo desta aula ainda não está configurado.";
+    player.hidden = true;
     return;
   }
+  player.hidden = false;
   const iframe = document.createElement("iframe");
   iframe.src = "https://player.safevideo.com/" + mediaId;
   iframe.title = lesson.title;
@@ -118,8 +179,7 @@ function openCourse(lessons) {
   });
   trail.replaceChildren(...buttons);
   classroom.hidden = false;
-  const first = Math.max(0, lessons.findIndex(lesson => lesson.slug === "primeira-aula"));
-  openLesson(lessons[first], buttons[first]);
+  openLesson(lessons[0], buttons[0]);
 }
 
 async function checkAccess() {
@@ -141,7 +201,8 @@ async function checkAccess() {
       return;
     }
     const lessons = await readData("academia_lessons", {
-      select: "slug,title,safevideo_media_id", course_slug: "eq.palio", order: "slug.asc",
+      select: "slug,title,body,safevideo_media_id", course_slug: "eq.palio",
+      published: "eq.true", order: "position.asc,slug.asc",
     });
     if (lessons.status === 401) {
       resetSession("Sua sessão expirou. Solicite um novo link para entrar.");

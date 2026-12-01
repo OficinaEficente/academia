@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel da Academia | Oficina Eficiente</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { width:min(100% - 2rem, 960px); margin:2.5rem auto }
+    section { background:var(--panel); padding:clamp(1rem,4vw,2rem); border-radius:12px }
+    form, fieldset { display:grid; gap:.75rem }
+    fieldset { border:0; padding:0; margin:0; min-width:0 }
+    form + form, #attachments { margin-top:1.5rem }
+    input:not([type=checkbox]), select, textarea { width:100%; font:inherit; padding:.65rem; border:1px solid #354052; border-radius:5px; color:inherit; background:#191f29 }
+    textarea { min-height:12rem; resize:vertical }
+    .selection { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:1rem; margin:1.25rem 0 }
+    .selection label, .field { display:grid; gap:.4rem }
+    .publish { display:flex; align-items:center; gap:.5rem }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem }
+    .row span { flex:1; overflow-wrap:anywhere }
+    #material-list { display:grid; gap:.65rem; padding:0; list-style:none }
+    .secondary { padding:.6rem .8rem }
+    button:disabled { opacity:.65; cursor:wait }
+    [hidden] { display:none!important }
+  </style>
+  <script type="module" src="/painel.js?v=1"></script>
+</head>
+<body>
+  <header><a class="brand" href="/piloto.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
+  <main>
+    <section aria-labelledby="title">
+      <h1 id="title">Painel de aulas</h1>
+      <p id="editor-status" role="status">Verificando acesso ao painel…</p>
+      <p><a class="secondary" href="/piloto.html">Voltar à Academia</a></p>
+      <div id="editor" hidden>
+        <div class="selection">
+          <label for="course">Curso <select id="course"></select></label>
+          <label for="lesson">Aula <select id="lesson"></select></label>
+        </div>
+        <form id="lesson-form">
+          <fieldset id="lesson-fields">
+            <label class="field" for="lesson-title">Título <input id="lesson-title" required maxlength="160"></label>
+            <label class="field" for="lesson-slug">Identificador da aula <input id="lesson-slug" required maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+            <label class="field" for="lesson-position">Ordem na trilha <input id="lesson-position" type="number" min="0" max="100000" step="1" required></label>
+            <label class="field" for="lesson-video">Link do player ou ID do vídeo SafeVideo <input id="lesson-video" maxlength="240" placeholder="https://player.safevideo.com/…"></label>
+            <label class="field" for="lesson-body">Texto da aula <textarea id="lesson-body" maxlength="30000"></textarea></label>
+            <label class="publish"><input id="lesson-published" type="checkbox"> Aula publicada</label>
+            <div><button class="primary" type="submit">Salvar aula</button></div>
+          </fieldset>
+        </form>
+        <div id="attachments" hidden>
+          <h2>Downloads da aula</h2>
+          <ul id="material-list"></ul>
+          <form id="upload-form">
+            <fieldset id="upload-fields">
+              <label class="field" for="file">Adicionar arquivo de até 25 MB <input id="file" type="file" required accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.docx,.xlsx,.pptx"></label>
+              <div><button class="primary" type="submit">Anexar arquivo</button></div>
+            </fieldset>
+          </form>
+        </div>
+        <p id="editor-feedback" role="status"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
