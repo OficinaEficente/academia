@@ -2,7 +2,7 @@
 
 ## Experiência de compra avulsa
 
-Cada compra libera um curso na conta do aluno. O catálogo continua visível por inteiro, inclusive para visitantes. Depois de entrar, o aluno vê primeiro os cursos adquiridos em **Meus cursos** e pode explorar os demais na mesma página.
+Cada compra libera um curso na conta do aluno. O catálogo continua visível por inteiro, inclusive para visitantes. Depois de entrar, o aluno vê primeiro os cursos adquiridos em **Meus cursos**. Abaixo, **Todos os cursos** exibe os dez cursos, incluindo os adquiridos. Só os cursos adquiridos dão acesso às aulas. Cada curso bloqueado continua visível como oferta e tem seu próprio botão **Comprar curso**, para o aluno iniciar outra compra diretamente pelo catálogo.
 
 | Estado | O que aparece | Ação |
 | --- | --- | --- |
@@ -49,6 +49,8 @@ No banco, cada aluno pode consultar somente seus pedidos, permissões e progress
 
 ## Do checkout à liberação
 
+A compra pode começar pela página de vendas ou pelo botão no catálogo da Academia. O botão abre a página de vendas específica do curso, de onde o aluno segue para o checkout wBuy. Se usar o mesmo e-mail da conta, o novo curso aparece em **Meus cursos** assim que o pagamento for confirmado.
+
 1. A pessoa visita a página de vendas do curso, como `palio.oficinaeficiente.com.br`, e segue para o checkout da wBuy. A compra pode incluir um ou mais cursos e dispensa cadastro prévio na Academia.
 2. A wBuy envia a notificação do pedido à Academia. Após consultar o pedido na API, o servidor vincula os itens ao e-mail informado no checkout. Se já houver conta com esse e-mail verificado, os cursos aparecem em **Meus cursos**. Se ainda não houver, o acesso fica reservado até a pessoa confirmar o mesmo e-mail pelo link de primeiro acesso. Divergências seguem para atendimento com verificação da identidade do comprador.
 3. Ao receber pedidos ou mudanças de status, registrar a notificação de forma durável e responder com sucesso após o registro. Confirmar no piloto os métodos HTTP, o formato e a autenticação disponíveis. Tratar a notificação como gatilho e consultar a wBuy no servidor para confirmar loja, pedido, itens e status antes de conceder ou revogar acesso.
@@ -66,7 +68,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 | Etapa | Entrega | Critério de aceite |
 | --- | --- | --- |
 | 0. Descoberta e piloto técnico | Aplicar os padrões selecionados do kit de referência. Escolher um curso piloto, cadastrar oferta wBuy, mapear estados do gateway e testar uma aula SafeVideo no domínio previsto. | Pedido de teste consultável com item e status corretos. Vínculo com a conta e proteção do player demonstrados ou limitação registrada para decisão. |
-| 1. Conta e catálogo | Login, **Meus cursos**, catálogo completo, detalhes das ofertas e capas bloqueadas em preto e branco. Atualizar a comunicação de assinatura para compra avulsa. | Visitante, aluno sem compra e aluno com um curso veem os estados corretos no celular e no desktop. Abrir URL direta exige permissão de acesso. |
+| 1. Conta e catálogo | Login, **Meus cursos**, catálogo completo, detalhes das ofertas e capas bloqueadas em preto e branco. Atualizar a comunicação de assinatura para compra avulsa. | Visitante, aluno sem compra e aluno com um curso veem os dez títulos e seus estados no celular e no desktop. O aluno consegue assistir ao curso adquirido e iniciar a compra de outro a partir do respectivo card. Abrir URL direta exige permissão de acesso. |
 | 2. Compra e liberação | Links das páginas de vendas para os checkouts wBuy, notificações, consulta autenticada, primeiro acesso e recuperação de compras. | Testar compra a partir de uma página de vendas, pedido com um curso e com vários cursos, comprador novo e recorrente, pagamento aprovado e pendente, duplicidade, eventos fora de ordem, cancelamento, estorno, divergência de e-mail, webhook indisponível e recompra. |
 | 3. Aulas e progresso | Trilha real, player protegido e progresso persistido por aluno. | O comprador assiste e retoma em outro dispositivo. Conta sem acesso não recebe o player. A revogação bloqueia novas aberturas e segue a política de expiração validada no piloto. |
 | 4. Lançamento | Preparar os 10 cursos para a estreia, incluindo capas, ofertas, trilhas, alertas e atendimento. | Validar os dez cursos em homologação, da oferta à abertura da aula, antes de publicar o catálogo de lançamento. Suporte consegue localizar um pedido, explicar o bloqueio e reprocessar a concessão com registro de auditoria. |
