@@ -5,7 +5,7 @@ A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worke
 ## Configuração da prévia
 
 1. Na wBuy, abra **Plataforma → API e webhooks → Opções → Integração REST API**. Crie uma chave com permissão **GET em Pedidos / Consultar pedidos**. Anote o LID da loja e a data de vencimento da chave.
-2. Na configuração da prévia `implementacao/piloto-palio` do Worker, adicione `WBUY_LID` como variável. Se a loja usar um horário diferente de Brasília para os registros da API, configure `WBUY_UTC_OFFSET` com o deslocamento informado pela loja (padrão `-03:00`). Confirme o horário com o primeiro pedido real.
+2. No arquivo `wrangler.jsonc`, adicione `WBUY_LID` em `previews.vars` ou cadastre o LID como Secret específico da prévia `implementacao/piloto-palio`. Se a loja usar um horário diferente de Brasília para os registros da API, configure `WBUY_UTC_OFFSET` com o deslocamento informado pela loja (padrão `-03:00`). Confirme o horário com o primeiro pedido real.
 3. Cadastre os valores abaixo como **Secrets** do ambiente que executa a prévia. O endpoint responde 503 enquanto a configuração estiver incompleta.
 
 | Secret | Valor |
@@ -13,6 +13,8 @@ A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worke
 | `WBUY_API_TOKEN` | Base64 de `usuário_api:senha_api`, sem o prefixo `Bearer`. |
 | `WBUY_WEBHOOK_SECRET` | Valor aleatório com ao menos 32 caracteres, compartilhado entre o Worker e os dois webhooks da loja. Gere, por exemplo, com `openssl rand -hex 32`. |
 | `SUPABASE_WBUY_SECRET_KEY` | Chave dedicada do Supabase no formato `sb_secret_…` do mesmo projeto usado pela prévia. |
+
+   Para configurar um Secret pelo terminal, execute `npx wrangler preview secret put NOME_DO_SECRET --name implementacao/piloto-palio` e cole o valor quando solicitado.
 
 4. No painel wBuy, cadastre os eventos **Pedidos** (`order`, POST) e **Status de pedidos** (`order_status`, PUT) apontando para `https://implementacao-piloto-palio-academia.eficienteoficina.workers.dev/api/webhooks/wbuy`. Nos dois eventos, configure o cabeçalho personalizado `X-Academia-Webhook-Secret` com o valor de `WBUY_WEBHOOK_SECRET`. Configure esse cabeçalho pelo painel, pois a rota da API para cadastrar webhooks ignora esse campo.
 5. Homologue com um pedido do Palio em uma conta com e-mail verificado. Confira a entrega do webhook, o ID do produto, a data do pagamento, a liberação por um ano e a revogação após cancelamento total. Verifique também um pedido de produto da loja que não pertence à Academia.
@@ -31,3 +33,4 @@ A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worke
 - [Autenticação da API wBuy](https://docapi.wbuy.com.br/#autenticacao)
 - [Consulta de pedidos](https://docapi.wbuy.com.br/pedidos/#consultar-pedidos)
 - [Notificações wBuy](https://docapi.wbuy.com.br/webhooks/)
+- [Secrets de uma prévia do Cloudflare Workers](https://developers.cloudflare.com/workers/previews/configuration/#secrets)
