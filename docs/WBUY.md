@@ -1,0 +1,33 @@
+# Integração de pedidos wBuy
+
+A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worker consulta o pedido na API wBuy com uma chave de leitura, identifica os produtos cadastrados na Academia e pede ao Supabase para conciliar o acesso. O curso piloto é o Palio, produto `5994009`.
+
+## Configuração da prévia
+
+1. Na wBuy, abra **Plataforma → API e webhooks → Opções → Integração REST API**. Crie uma chave com permissão **GET em Pedidos / Consultar pedidos**. Anote o LID da loja e a data de vencimento da chave.
+2. Na configuração da prévia `implementacao/piloto-palio` do Worker, adicione `WBUY_LID` como variável. Se a loja usar um horário diferente de Brasília para os registros da API, configure `WBUY_UTC_OFFSET` com o deslocamento informado pela loja (padrão `-03:00`). Confirme o horário com o primeiro pedido real.
+3. Cadastre os valores abaixo como **Secrets** do ambiente que executa a prévia. O endpoint responde 503 enquanto a configuração estiver incompleta.
+
+| Secret | Valor |
+| --- | --- |
+| `WBUY_API_TOKEN` | Base64 de `usuário_api:senha_api`, sem o prefixo `Bearer`. |
+| `WBUY_WEBHOOK_SECRET` | Valor aleatório com ao menos 32 caracteres, compartilhado entre o Worker e os dois webhooks da loja. Gere, por exemplo, com `openssl rand -hex 32`. |
+| `SUPABASE_WBUY_SECRET_KEY` | Chave dedicada do Supabase no formato `sb_secret_…` do mesmo projeto usado pela prévia. |
+
+4. No painel wBuy, cadastre os eventos **Pedidos** (`order`, POST) e **Status de pedidos** (`order_status`, PUT) apontando para `https://implementacao-piloto-palio-academia.eficienteoficina.workers.dev/api/webhooks/wbuy`. Nos dois eventos, configure o cabeçalho personalizado `X-Academia-Webhook-Secret` com o valor de `WBUY_WEBHOOK_SECRET`. Configure esse cabeçalho pelo painel, pois a rota da API para cadastrar webhooks ignora esse campo.
+5. Homologue com um pedido do Palio em uma conta com e-mail verificado. Confira a entrega do webhook, o ID do produto, a data do pagamento, a liberação por um ano e a revogação após cancelamento total. Verifique também um pedido de produto da loja que não pertence à Academia.
+
+## Regras de processamento
+
+- O evento identifica a loja e o pedido. Dados de comprador, itens e estado vêm da consulta autenticada `GET /api/v1/order/?id=…`.
+- O status 3 confirma pagamento. Em estados de expedição ou conclusão, a confirmação vem do histórico do pedido. A validade começa na entrada mais antiga no status 3. Os estados 6 e 10 revogam as concessões daquele pedido. Devoluções parciais e casos sem evidência de pagamento vão para revisão nos logs, preservando o acesso que já havia sido concedido.
+- A Academia só grava pedidos com produtos mapeados ou pedidos já registrados. O banco evita concessões duplicadas e mantém compras paralelas do mesmo curso.
+- Se o e-mail da compra ainda não tiver conta verificada, o pedido fica reservado. O envio do primeiro acesso e a conciliação automática após a verificação de e-mail são etapas pendentes.
+- Erros de consulta ou de gravação respondem 503 para que a wBuy reenvie o evento. Confira os logs de envio da loja se o webhook ficar indisponível. A wBuy pode desativá-lo após as tentativas previstas. O endpoint registra apenas o identificador do pedido e a etapa da falha ou revisão.
+- O pacote segue a mesma conciliação quando seu ID estiver mapeado aos dez cursos. A renovação depende de um novo pedido confirmado. A revisão de devolução parcial e a reconciliação periódica ainda precisam de fluxo operacional.
+
+## Referências
+
+- [Autenticação da API wBuy](https://docapi.wbuy.com.br/#autenticacao)
+- [Consulta de pedidos](https://docapi.wbuy.com.br/pedidos/#consultar-pedidos)
+- [Notificações wBuy](https://docapi.wbuy.com.br/webhooks/)

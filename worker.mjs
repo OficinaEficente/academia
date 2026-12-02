@@ -1,3 +1,5 @@
+import { handleWbuyWebhook } from "./wbuy.mjs";
+
 const lessonRoute = /^\/api\/courses\/([a-z0-9]+(?:-[a-z0-9]+)*)\/lessons\/([a-z0-9]+(?:-[a-z0-9]+)*)\/player$/;
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -38,6 +40,7 @@ async function getPlayer(env, mediaId) {
 }
 
 async function handleApi(request, env, pathname) {
+  if (pathname === "/api/webhooks/wbuy") return handleWbuyWebhook(request, env, json);
   const route = lessonRoute.exec(pathname);
   if (pathname !== "/api/me/courses" && pathname !== "/api/pilot/config" && !route) return json({ error: "Rota indisponível." }, 404);
   if (request.method !== "GET") return json({ error: "Método inválido." }, 405, { Allow: "GET" });

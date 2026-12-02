@@ -34,7 +34,7 @@ A integração de pagamento, permissões por compra e reprodução protegida ser
 | --- | --- |
 | Catálogo e área do aluno | Frontend existente, adaptado para login, estados de acesso e links para as páginas de vendas. |
 | Autenticação e banco | Supabase Auth com login por link enviado ao e-mail e Postgres para catálogo, pedidos e permissões. Usar SMTP de produção. |
-| Processamento de pedidos | Funções de servidor para receber notificações, consultar pedidos na wBuy e reconciliar divergências. Supabase Edge Functions é a proposta inicial, a validar no piloto técnico. |
+| Processamento de pedidos | O Cloudflare Worker recebe notificações e consulta a API wBuy. O Supabase registra o pedido e concilia as permissões de acesso. |
 | Venda | Cada página de vendas encaminha ao checkout hospedado pela wBuy. Cada produto ou variante é mapeado ao curso avulso ou aos dez cursos do pacote. |
 | Reprodução | Vídeos no Eduzz SafeVideo. A Academia verifica o acesso à aula no servidor antes de entregar o player. A viabilidade da proteção no provedor é verificada no piloto. |
 
@@ -50,7 +50,7 @@ No banco, cada aluno pode consultar somente seus pedidos, permissões e progress
 
 ## Prazo e renovação
 
-Cada concessão dura **um ano** a partir da liberação. A compra do pacote cria uma concessão por curso para os dez títulos incluídos na oferta. No vencimento, o aluno mantém a conta e o progresso, e pode renovar pela oferta disponível. A renovação depende de um novo pagamento confirmado. O checkout e o preço da renovação serão configurados com as ofertas da wBuy.
+Cada concessão paga dura **um ano** a partir da confirmação do pagamento. A compra do pacote cria uma concessão por curso para os dez títulos incluídos na oferta. No vencimento, o aluno mantém a conta e o progresso, e pode renovar pela oferta disponível. A renovação depende de um novo pagamento confirmado. O checkout e o preço da renovação serão configurados com as ofertas da wBuy.
 
 ## Do checkout à liberação
 
@@ -58,7 +58,7 @@ A compra pode começar pela página de vendas ou pelo botão no catálogo da Aca
 
 1. A pessoa visita a página de vendas do curso, como `palio.oficinaeficiente.com.br`, e segue para o checkout da wBuy. A compra é de um avulso ou do pacote fechado e dispensa cadastro prévio na Academia.
 2. A wBuy envia a notificação do pedido à Academia. Após consultar o pedido na API, o servidor vincula os itens ao e-mail informado no checkout. Se já houver conta com esse e-mail verificado, os cursos aparecem em **Meus cursos**. Se ainda não houver, o acesso fica reservado até a pessoa confirmar o mesmo e-mail pelo link de primeiro acesso. Divergências seguem para atendimento com verificação da identidade do comprador.
-3. Ao receber pedidos ou mudanças de status, registrar a notificação de forma durável e responder com sucesso após o registro. Confirmar no piloto os métodos HTTP, o formato e a autenticação disponíveis. Tratar a notificação como gatilho e consultar a wBuy no servidor para confirmar loja, pedido, itens e status antes de conceder ou revogar acesso.
+3. Ao receber um pedido (POST) ou uma mudança de status (PUT), validar o cabeçalho compartilhado e o LID da loja. Consultar a wBuy no servidor e registrar a conciliação no Supabase antes de confirmar o recebimento de pedidos da Academia. Usar a retentativa da wBuy em caso de falha.
 4. Atualizar pedido, itens e permissões em uma transação idempotente. Liberar todos os cursos correspondentes aos itens pagos e mapeados do pedido, com validade anual por concessão. Itens sem mapeamento ficam registrados para atendimento. Eventos duplicados e atrasados precisam convergir para o estado atual confirmado, sem reativar uma permissão com uma notificação antiga. Pedidos pendentes continuam bloqueados. Confirmar os estados efetivos de pagamento, cancelamento, estorno, estorno parcial e contestação com o gateway da loja.
 5. Quando a wBuy permitir configurar o retorno, direcionar o comprador à Academia para consultar o pedido. Para compras confirmadas, enviar o link de primeiro acesso ao e-mail da compra quando necessário. Se o pedido ainda estiver pendente, mostrar **Aguardando confirmação do pagamento** ao comprador identificado. Rodar reconciliação periódica e alertar quando eventos falharem repetidamente. A wBuy documenta que pode desativar um webhook após falhas consecutivas.
 
@@ -84,7 +84,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 - **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas aparecem no catálogo. O Palio é o curso do piloto com lição cadastrada.
 - **Trilha e progresso** — o painel edita vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
 - **Validade** — a prévia mostra vencimento e opção de renovar no avulso. O pacote aguarda o cadastro de checkout.
-- **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O adaptador, o webhook e a homologação na wBuy continuam pendentes.
+- **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O [webhook do Worker](WBUY.md) valida a notificação e consulta o pedido na API. O fluxo foi testado com respostas simuladas. A configuração de credenciais e a homologação com pedido real, o primeiro acesso automático e a reconciliação periódica ainda estão pendentes.
 
 ## Decisões em aberto
 
