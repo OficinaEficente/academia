@@ -141,10 +141,18 @@ export async function handleWbuyWebhook(request, env, json) {
   }
   const event = await readEvent(request);
   const newOrder = event?.type === "order" && request.method === "POST";
-  const statusChange = event?.type === "order_status" && request.method === "PUT";
-  const id = numericId(newOrder ? event.data?.id ?? event.data?.data?.[0]?.id : event?.data?.pedido_id);
-  if ((!newOrder && !statusChange) || event.method !== request.method || numericId(event.lid) !== String(lid) || !id) {
-    return json({ error: "Notificação inválida." }, 400);
+  const statusChange = event?.type === "order_status";
+  const data = event?.data;
+  const rows = Array.isArray(data) ? data : data?.data;
+  const id = numericId(data?.pedido_id ?? data?.id ?? (rows?.length === 1 ? rows[0]?.id : undefined));
+  if (!newOrder && !statusChange) {
+    return json({ error: "Tipo de notificação inválido.", code: "invalid_event_type" }, 400);
+  }
+  if (numericId(event.lid) !== String(lid)) {
+    return json({ error: "Loja da notificação inválida.", code: "invalid_store" }, 400);
+  }
+  if (!id) {
+    return json({ error: "Identificador do pedido ausente ou inválido.", code: "invalid_order_id" }, 400);
   }
 
   let failureStage = "wbuy";
@@ -174,8 +182,11 @@ export async function handleWbuyWebhook(request, env, json) {
       console.info("wbuy_order_needs_follow_up", { orderId: id, result });
     }
     return json({ ok: true });
-  } catch {
-    console.warn("wbuy_reconciliation_failed", { orderId: id, stage: failureStage });
-    return json({ error: "Conciliação temporariamente indisponível." }, 503);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "";
+    const code = /^(?:wbuy_[1-5]\d\d|supabase_[1-5]\d\d|order_mismatch|invalid_order|invalid_payment_date|order_not_updated)$/.test(detail)
+      ? detail : "reconciliation_unavailable";
+    console.warn("wbuy_reconciliation_failed", { orderId: id, stage: failureStage, code });
+    return json({ error: "Conciliação temporariamente indisponível.", stage: failureStage, code }, 503);
   }
 }
