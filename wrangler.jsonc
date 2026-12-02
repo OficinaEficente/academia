@@ -13,6 +13,14 @@
     ]
   },
   "previews": {
+    "observability": {
+      "enabled": true,
+      "logs": {
+        "enabled": true,
+        "invocation_logs": false,
+        "persist": true
+      }
+    },
     "vars": {
       "WBUY_LID": "41410",
       "ACADEMIA_INVITE_URL": "https://implementacao-piloto-palio-academia.eficienteoficina.workers.dev/piloto.html",
