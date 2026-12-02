@@ -12,6 +12,7 @@ const mediaPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let config;
 let token;
 let lessons = [];
+let editorView = "content";
 let busy = false;
 
 async function data(table, { filters = {}, method = "GET", body } = {}) {
@@ -31,14 +32,14 @@ async function data(table, { filters = {}, method = "GET", body } = {}) {
 async function perform(action) {
   if (busy) return;
   busy = true;
-  for (const id of ["course", "lesson", "lesson-fields", "upload-fields"]) byId(id).disabled = true;
+  for (const id of ["course", "lesson-search", "lesson-status", "new-lesson", "lesson-fields", "upload-fields"]) byId(id).disabled = true;
   feedback.textContent = "";
   try {
     await action();
   } catch (error) {
     feedback.textContent = error instanceof Error ? error.message : "Não foi possível concluir a operação.";
   } finally {
-    for (const id of ["course", "lesson", "lesson-fields", "upload-fields"]) byId(id).disabled = false;
+    for (const id of ["course", "lesson-search", "lesson-status", "new-lesson", "lesson-fields", "upload-fields"]) byId(id).disabled = false;
     busy = false;
   }
 }
@@ -103,7 +104,9 @@ async function showLesson() {
   byId("lesson-video").value = entry?.safevideo_media_id ?? "";
   byId("lesson-body").value = entry?.body ?? "";
   byId("lesson-published").checked = entry?.published ?? false;
-  byId("attachments").hidden = !entry;
+  byId("editing-title").textContent = entry?.title ?? "Nova aula";
+  renderLessons();
+  showEditorView(editorView);
   upload.reset();
   await updateMaterials();
 }
@@ -114,14 +117,73 @@ async function loadLessons(selected = "") {
     course_slug: "eq." + course.value,
     order: "position.asc,slug.asc",
   } });
-  lesson.replaceChildren(new Option("Nova aula", ""), ...lessons.map(entry =>
-    new Option(entry.title + (entry.published ? "" : " (rascunho)"), entry.slug)));
   lesson.value = lessons.some(entry => entry.slug === selected) ? selected : "";
   await showLesson();
 }
 
-course.addEventListener("change", () => perform(() => loadLessons()));
-lesson.addEventListener("change", () => perform(showLesson));
+course.addEventListener("change", () => perform(async () => {
+  editorView = "content";
+  await loadLessons();
+}));
+function showEditorView(view) {
+  editorView = view;
+  const content = view === "content";
+  form.hidden = !content;
+  byId("attachments").hidden = content;
+  byId("attachment-help").hidden = Boolean(lesson.value);
+  upload.hidden = !lesson.value;
+  byId("content-view").setAttribute("aria-pressed", String(content));
+  byId("materials-view").setAttribute("aria-pressed", String(!content));
+}
+
+const normalize = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function renderLessons() {
+  const query = normalize(byId("lesson-search").value.trim());
+  const filter = byId("lesson-status").value;
+  const entries = lessons.filter(entry =>
+    (!filter || (entry.published ? "published" : "draft") === filter) &&
+    normalize(entry.title + " " + entry.slug).includes(query));
+  const list = byId("lesson-list");
+  list.replaceChildren();
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lesson-row";
+    button.dataset.published = String(entry.published);
+    button.setAttribute("aria-current", String(entry.slug === lesson.value));
+    const title = document.createElement("strong");
+    title.textContent = entry.title;
+    const state = document.createElement("small");
+    state.textContent = entry.published ? "Publicada" : "Rascunho";
+    button.append(title, state);
+    button.addEventListener("click", () => perform(async () => {
+      lesson.value = entry.slug;
+      editorView = "content";
+      await showLesson();
+      byId("lesson-title").focus();
+    }));
+    item.append(button);
+    list.append(item);
+  }
+  if (!entries.length) {
+    const empty = document.createElement("li");
+    empty.className = "subtle";
+    empty.textContent = lessons.length ? "Nenhuma aula encontrada." : "Este curso ainda não tem aulas.";
+    list.append(empty);
+  }
+}
+
+byId("lesson-search").addEventListener("input", renderLessons);
+byId("lesson-status").addEventListener("change", renderLessons);
+byId("content-view").addEventListener("click", () => showEditorView("content"));
+byId("materials-view").addEventListener("click", () => showEditorView("materials"));
+byId("new-lesson").addEventListener("click", () => perform(async () => {
+  lesson.value = "";
+  editorView = "content";
+  await showLesson();
+  byId("lesson-title").focus();
+}));
 
 form.addEventListener("submit", event => {
   event.preventDefault();
