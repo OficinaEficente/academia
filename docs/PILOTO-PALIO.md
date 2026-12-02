@@ -40,7 +40,11 @@ O piloto abre um curso liberado após o login e mostra os demais em **Todos os c
 - As concessões vencem após um ano. A área do aluno mantém os cursos vencidos visíveis para renovação.
 - [Página do produto na System Auto Parts](https://www.systemautoparts.com.br/treinamento-de-direcao-hidraulica-palio-fire/)
 
-Confirme em um pedido de teste onde esse identificador aparece, inclusive se houver variante ou SKU separado. O webhook de pagamento e a vinculação da compra ao e-mail verificado ficam para a etapa seguinte.
+A conciliação no Supabase recebe o pedido já confirmado pelo servidor, associa o e-mail a uma conta verificada e concede um ano de acesso a cada curso mapeado, a partir da data do pagamento. A oferta do Palio usa o identificador informado acima. Cada produto de pacote terá uma linha de mapeamento por curso incluído.
+
+A chamada interna `academia_reconcile_wbuy_order` aceita identificador do pedido, e-mail, estado normalizado (`pending`, `paid` ou `revoked`), lista de produtos elegíveis, instante da última atualização da wBuy e, para pedidos pagos, a data do pagamento. Somente o servidor pode chamá-la. Use um retrato completo dos itens que devem dar acesso. Para reprocessar um pedido aguardando conta, consulte novamente a wBuy e envie o retrato confirmado.
+
+Antes de ligar as notificações da loja, confirme na documentação do painel a rota de consulta, a autenticação, o campo de identificação do produto e os estados do gateway. Ainda falta implementar o adaptador e homologar um pedido real. O identificador do pacote e seu checkout continuam pendentes.
 
 - [Roadmap](ROADMAP.md)
 - [API de incorporação do SafeVideo](https://developers.eduzz.com/reference/api/get-safevideo-v1-medias-id-embed)

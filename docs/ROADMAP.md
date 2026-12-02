@@ -84,7 +84,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 - **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas aparecem no catálogo. O Palio é o curso do piloto com lição cadastrada.
 - **Trilha e progresso** — o painel edita vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
 - **Validade** — a prévia mostra vencimento e opção de renovar no avulso. O pacote aguarda o cadastro de checkout.
-- **Compra** — o processamento da wBuy e os testes de liberação e estorno continuam pendentes.
+- **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O adaptador, o webhook e a homologação na wBuy continuam pendentes.
 
 ## Decisões em aberto
 
