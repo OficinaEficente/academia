@@ -30,7 +30,7 @@ A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worke
 
 ## Convites do painel
 
-Em **Painel de aulas → Convites de acesso**, selecione um curso publicado, informe o e-mail do aluno e escolha **Compra externa · 1 ano** ou **Teste · 7 dias**. O prazo começa na data do registro. Reenviar para o mesmo e-mail, curso e tipo reaproveita a reserva vigente. A conta precisa confirmar o mesmo endereço para receber o curso.
+Em **Painel de aulas → Convites de acesso**, selecione um curso publicado, informe o e-mail do aluno e escolha **Compra externa** ou **Teste** e selecione a validade do acesso. Os prazos disponíveis são 7, 30 e 90 dias, 1 ano ou uma data personalizada. A data personalizada é o último dia de acesso no horário de Brasília. Reenviar para o mesmo e-mail, curso e tipo reaproveita a reserva vigente. Uma nova validade atualiza esse acesso, mantendo a data original de registro como início para prazos relativos. A conta precisa confirmar o mesmo endereço para receber o curso.
 
 Os convites reutilizam o SMTP do Supabase e a URL da Academia em `ACADEMIA_INVITE_URL`, incluída na lista de redirecionamentos permitidos do projeto. Se o envio falhar após uma compra, o acesso continua reservado. O aluno pode solicitar outro link em **Criar minha senha**.
 

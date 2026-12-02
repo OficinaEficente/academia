@@ -39,7 +39,7 @@
     [hidden] { display:none!important }
     @media (max-width:730px) { .workspace { grid-template-columns:1fr } }
   </style>
-  <script type="module" src="/painel.js?v=3"></script>
+  <script type="module" src="/painel.js?v=4"></script>
 </head>
 <body>
   <header><a class="brand" href="/piloto.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
@@ -63,11 +63,24 @@
             <label class="field" for="invite-purpose">Tipo de acesso
               <select id="invite-purpose" required>
                 <option value="">Selecione</option>
-                <option value="external">Compra externa · 1 ano</option>
-                <option value="test">Teste · 7 dias</option>
+                <option value="external">Compra externa</option>
+                <option value="test">Teste</option>
               </select>
             </label>
+            <label class="field" for="invite-period">Validade do acesso
+              <select id="invite-period" required>
+                <option value="week">7 dias</option>
+                <option value="month">30 dias</option>
+                <option value="quarter">90 dias</option>
+                <option value="year" selected>1 ano</option>
+                <option value="date">Data personalizada</option>
+              </select>
+            </label>
+            <label class="field" id="invite-expiry-field" for="invite-expires-on" hidden>Último dia de acesso
+              <input id="invite-expires-on" type="date" disabled>
+            </label>
           </div>
+          <p class="subtle">Para reenviar um convite vigente, confira a validade. O prazo escolhido atualiza o acesso existente.</p>
           <div><button id="invite-submit" class="primary" type="submit">Enviar convite</button></div>
           <p id="invite-feedback" role="status"></p>
         </form>

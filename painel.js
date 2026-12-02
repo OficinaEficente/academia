@@ -6,6 +6,8 @@ const lesson = byId("lesson");
 const form = byId("lesson-form");
 const upload = byId("upload-form");
 const inviteForm = byId("invite-form");
+const invitePeriod = byId("invite-period");
+const inviteExpiry = byId("invite-expires-on");
 const status = byId("editor-status");
 const feedback = byId("editor-feedback");
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -238,6 +240,22 @@ upload.addEventListener("submit", event => {
   });
 });
 
+function showInviteDate() {
+  const custom = invitePeriod.value === "date";
+  byId("invite-expiry-field").hidden = !custom;
+  inviteExpiry.disabled = !custom;
+  inviteExpiry.required = custom;
+  if (custom) {
+    inviteExpiry.min = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  }
+}
+
+byId("invite-purpose").addEventListener("change", () => {
+  invitePeriod.value = byId("invite-purpose").value === "test" ? "week" : "year";
+  showInviteDate();
+});
+invitePeriod.addEventListener("change", showInviteDate);
+
 inviteForm.addEventListener("submit", async event => {
   event.preventDefault();
   const button = byId("invite-submit");
@@ -253,6 +271,8 @@ inviteForm.addEventListener("submit", async event => {
         email: byId("invite-email").value,
         course: byId("invite-course").value,
         purpose: byId("invite-purpose").value,
+        period: invitePeriod.value,
+        expiresOn: invitePeriod.value === "date" ? inviteExpiry.value : null,
       }),
       cache: "no-store",
     });
@@ -261,6 +281,7 @@ inviteForm.addEventListener("submit", async event => {
     if (result.delivery === "sent") {
       feedback.textContent = "Convite enviado. O acesso usa o e-mail informado.";
       inviteForm.reset();
+      showInviteDate();
     } else {
       feedback.textContent = "Acesso registrado. Aguarde dois minutos antes de tentar reenviar o convite.";
     }

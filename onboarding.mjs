@@ -2,6 +2,13 @@ import { supabase } from "./supabase-server.mjs";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const coursePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const validityOptions = new Set(["week", "month", "quarter", "year", "date"]);
+
+function isCalendarDate(value) {
+  if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === value;
+}
 
 function auth(env, path, { key = env.SUPABASE_PUBLISHABLE_KEY, token, body, redirectTo } = {}) {
   const url = new URL("/auth/v1/" + path, env.SUPABASE_URL);
@@ -76,11 +83,19 @@ export async function handleOnboarding(request, env, json, isStaffInvite) {
         !coursePattern.test(data.course) || data.course.length > 100 || !["external", "test"].includes(data.purpose)) {
       return json({ error: "Confira o e-mail, o curso e o tipo de acesso." }, 400);
     }
+    const period = data.period ?? null;
+    const expiresOn = data.expiresOn ?? null;
+    if ((period !== null && !validityOptions.has(period)) ||
+        (period === "date" ? !isCalendarDate(expiresOn) : expiresOn !== null)) {
+      return json({ error: "Escolha um prazo ou uma data de vencimento válida." }, 400);
+    }
     const result = await rpc(env, "academia_prepare_invitation", {
       p_staff_id: user.id, p_email: email, p_course: data.course, p_purpose: data.purpose,
+      p_period: period, p_expires_on: expiresOn,
     });
     if (result === "forbidden") return json({ error: "Sua conta não pode enviar convites." }, 403);
     if (result === "invalid") return json({ error: "Selecione um curso publicado." }, 400);
+    if (result === "invalid_expiry") return json({ error: "Escolha uma validade que ainda esteja em vigor." }, 400);
     if (result !== "new" && result !== "existing") throw new Error("prepare_invitation");
     try {
       const delivery = await sendAcademiaInvite(env, email, { existing: result === "existing" });
