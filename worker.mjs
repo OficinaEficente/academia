@@ -15,7 +15,7 @@ async function getRows(env, token, table, filters) {
   url.search = new URLSearchParams(filters);
   const response = await fetch(url, {
     headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: token },
-    redirect: "error",
+    redirect: "manual",
   });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error("Supabase request failed");
@@ -27,7 +27,7 @@ async function getPlayer(env, mediaId) {
   const endpoint = `https://api.eduzz.com/safevideo/v1/medias/${encodeURIComponent(mediaId)}/embed`;
   const response = await fetch(endpoint, {
     headers: { Accept: "application/json", Authorization: `Bearer ${env.SAFEVIDEO_ACCESS_TOKEN}` },
-    redirect: "error",
+    redirect: "manual",
   });
   if (!response.ok) throw new Error("SafeVideo request failed");
   const { link } = await response.json();

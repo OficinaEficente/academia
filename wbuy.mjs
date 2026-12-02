@@ -197,7 +197,7 @@ export async function handleWbuyWebhook(request, env, json) {
     return json({ ok: true });
   } catch (error) {
     const detail = error instanceof Error ? error.message : "";
-    const code = /^(?:wbuy_[1-5]\d\d|wbuy_timeout|wbuy_fetch_failed|wbuy_non_json|supabase_[1-5]\d\d|order_mismatch|invalid_order|invalid_payment_date|order_not_updated)$/.test(detail)
+    const code = /^(?:wbuy_[1-5]\d\d|wbuy_timeout|wbuy_fetch_failed|wbuy_non_json|supabase_timeout|supabase_fetch_failed|supabase_non_json|supabase_[1-5]\d\d|order_mismatch|invalid_order|invalid_payment_date|order_not_updated)$/.test(detail)
       ? detail : "reconciliation_unavailable";
     console.warn("wbuy_reconciliation_failed", { orderId: id, stage: failureStage, code });
     return json({ error: "Conciliação temporariamente indisponível.", stage: failureStage, code }, 503);

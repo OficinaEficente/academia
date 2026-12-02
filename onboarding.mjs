@@ -13,7 +13,7 @@ function auth(env, path, { key = env.SUPABASE_PUBLISHABLE_KEY, token, body, redi
     method: body ? "POST" : "GET",
     headers,
     body: body ? JSON.stringify(body) : undefined,
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(8000),
   });
 }
