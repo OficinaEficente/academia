@@ -22,6 +22,13 @@ Abra `/piloto.html` no domínio de homologação autorizado no SafeVideo. Use um
 
 A tela guarda a sessão na aba durante o teste. O piloto consulta a aula no Supabase com a sessão do aluno e usa a URL de incorporação do SafeVideo a partir do identificador cadastrado. A API da Eduzz fica disponível para a integração de outras aulas.
 
+
+## Login e primeiro acesso
+
+Na página `/piloto.html`, use **Criar minha senha** para receber o link do primeiro acesso ou **Esqueci minha senha** para recuperar a conta. Abra o link no mesmo navegador em que ele foi solicitado. O retorno usa PKCE na URL de prévia já autorizada no Supabase. Depois de salvar a senha, o aluno pode entrar com e-mail e senha. A sessão fica na aba, e sair revoga a sessão local.
+
+O primeiro acesso está disponível para contas já cadastradas. A criação de contas a partir do pagamento continua dependente da integração wBuy.
+
 ## Produto de teste na wBuy
 
 - Produto informado para o Palio: `5994009`.

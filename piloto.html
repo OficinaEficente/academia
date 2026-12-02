@@ -10,7 +10,8 @@
     main { width:min(100% - 2rem, 780px); margin:3rem auto }
     section { background:var(--panel); padding:clamp(1rem, 4vw, 2rem); border-radius:12px }
     form { display:grid; gap:12px; max-width:380px; margin-top:1.25rem }
-    input { padding:10px; width:100% }
+    input { padding:10px; width:100%; font:inherit }
+    .auth-actions { display:flex; flex-wrap:wrap; gap:.5rem }
     button:disabled { opacity:.6; cursor:wait }
     main:has(#classroom:not([hidden])) { width:min(100% - 2rem, 1150px) }
     #status:empty { display:none }
@@ -22,25 +23,46 @@
     #downloads { display:flex; flex-wrap:wrap; gap:.65rem; padding:0; list-style:none }
     [hidden] { display:none !important }
   </style>
-  <script type="module" src="/piloto.js?v=8"></script>
+  <script type="module" src="/piloto.js?v=9"></script>
 </head>
 <body>
   <header><a class="brand" href="/demo.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
   <main>
     <section aria-labelledby="title">
       <p class="eyebrow">HOMOLOGAÇÃO</p>
-      <h1 id="title">Aula piloto do Palio</h1>
+      <h1 id="title">Entre na Academia</h1>
       <p id="status" role="status">Carregando o login…</p>
       <form id="email-form" hidden>
-        <label for="email">E-mail da conta de teste</label>
-        <input id="email" name="email" autocomplete="email" type="email" required>
-        <button class="primary">Enviar link de acesso</button>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" autocomplete="username" type="email" required>
+        <label for="password">Senha</label>
+        <input id="password" name="password" autocomplete="current-password" type="password" required>
+        <button class="primary">Entrar</button>
+        <div class="auth-actions">
+          <button id="first-access" type="button" class="secondary">Criar minha senha</button>
+          <button id="forgot-password" type="button" class="secondary">Esqueci minha senha</button>
+        </div>
+      </form>
+      <form id="link-form" hidden>
+        <label for="link-email">E-mail da sua conta na Academia</label>
+        <input id="link-email" name="email" autocomplete="email" type="email" required>
+        <button class="primary">Enviar link</button>
+        <button type="button" class="secondary" data-back-login>Voltar ao login</button>
       </form>
       <form id="code-form" hidden>
-        <label for="code">Código recebido por e-mail</label>
+        <label for="code">Se o e-mail trouxer um código, digite-o aqui</label>
         <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required>
-        <button class="primary">Entrar</button>
-        <button id="change-email" class="secondary" type="button">Trocar e-mail</button>
+        <button class="primary">Validar código</button>
+        <button type="button" class="secondary" data-back-login>Voltar ao login</button>
+      </form>
+      <form id="new-password-form" hidden>
+        <label for="new-password">Nova senha</label>
+        <input id="new-password" name="password" autocomplete="new-password" type="password" minlength="8" required>
+        <label for="confirm-password">Confirme a nova senha</label>
+        <input id="confirm-password" name="confirm-password" autocomplete="new-password" type="password" minlength="8" required>
+        <p class="muted">Use pelo menos 8 caracteres. Esta senha vale para os serviços que usam a mesma conta da Oficina Eficiente.</p>
+        <button id="save-password" class="primary">Salvar senha e entrar</button>
+        <button id="cancel-password" type="button" class="secondary">Cancelar</button>
       </form>
       <div id="session" hidden>
         <div class="session-actions">
