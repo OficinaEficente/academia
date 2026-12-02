@@ -1,3 +1,6 @@
+import { sendAcademiaInvite } from "./onboarding.mjs";
+import { supabase } from "./supabase-server.mjs";
+
 const orderEndpoint = "https://sistema.sistemawbuy.com.br/api/v1/order/";
 const pendingStatuses = new Set(["1", "2", "8", "11", "12"]);
 const fulfillmentStatuses = new Set(["4", "5", "7", "9", "13", "14", "15", "16", "17"]);
@@ -102,22 +105,6 @@ async function getOrder(id, token) {
   return data[0];
 }
 
-async function supabase(env, path, parameters, payload) {
-  const url = new URL("/rest/v1/" + path, env.SUPABASE_URL);
-  if (parameters) url.search = new URLSearchParams(parameters);
-  const headers = { apikey: env.SUPABASE_WBUY_SECRET_KEY, Accept: "application/json" };
-  if (payload) headers["Content-Type"] = "application/json";
-  const response = await fetch(url, {
-    method: payload ? "POST" : "GET",
-    headers,
-    body: payload ? JSON.stringify(payload) : undefined,
-    redirect: "error",
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error("supabase_" + response.status);
-  return response.json();
-}
-
 async function isAcademiaOrder(env, snapshot) {
   if (snapshot.p_product_ids.length) {
     const mappings = await supabase(env, "academia_wbuy_products", {
@@ -176,6 +163,13 @@ export async function handleWbuyWebhook(request, env, json) {
 
     failureStage = "reconciliation";
     const result = await supabase(env, "rpc/academia_reconcile_wbuy_order", null, snapshot);
+    if (result === "awaiting_account") {
+      try {
+        await sendAcademiaInvite(env, snapshot.p_buyer_email, { orderId: id });
+      } catch {
+        console.warn("wbuy_invitation_delivery_failed", { orderId: id });
+      }
+    }
     if (result === "awaiting_account" || result === "unmapped") {
       console.info("wbuy_order_needs_follow_up", { orderId: id, result });
     }

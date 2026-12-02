@@ -80,11 +80,11 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 
 ## Situação da homologação
 
-- **Acesso** — login por senha, primeiro acesso e recuperação disponíveis para contas já cadastradas.
+- **Acesso** — login por senha, primeiro acesso por convite e recuperação de senha. A equipe pode convidar alunos pelo painel e conceder um ano para compras externas ou sete dias para testes.
 - **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas aparecem no catálogo. O Palio é o curso do piloto com lição cadastrada.
 - **Trilha e progresso** — o painel edita vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
 - **Validade** — a prévia mostra vencimento e opção de renovar no avulso. O pacote aguarda o cadastro de checkout.
-- **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O [webhook do Worker](WBUY.md) valida a notificação e consulta o pedido na API. O fluxo foi testado com respostas simuladas. Os Secrets estão ativos na prévia e os dois webhooks foram cadastrados na wBuy. A homologação com pedido real aguarda um checkout que gere um pedido na wBuy. A tentativa de boleto em 2 de dezembro de 2026 recebeu `HTTP 500 / GENERIC-500` da Getnet. O primeiro acesso automático e a reconciliação periódica seguem pendentes.
+- **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O [webhook do Worker](WBUY.md) valida a notificação e consulta o pedido na API. O fluxo foi testado com respostas simuladas. Os Secrets estão ativos na prévia e os dois webhooks foram cadastrados na wBuy. A homologação com pedido real aguarda um checkout que gere um pedido na wBuy. A tentativa de boleto em 2 de dezembro de 2026 recebeu `HTTP 500 / GENERIC-500` da Getnet. O primeiro acesso automático por e-mail e o resgate de compras pelo endereço verificado estão implementados. Restam o teste de entrega do e-mail no piloto e a reconciliação periódica.
 
 ## Decisões em aberto
 

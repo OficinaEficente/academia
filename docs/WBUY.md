@@ -24,9 +24,15 @@ A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worke
 - O evento identifica a loja e o pedido. Dados de comprador, itens e estado vêm da consulta autenticada `GET /api/v1/order/?id=…`.
 - O status 3 confirma pagamento. Em estados de expedição ou conclusão, a confirmação vem do histórico do pedido. A validade começa na entrada mais antiga no status 3. Os estados 6 e 10 revogam as concessões daquele pedido. Devoluções parciais e casos sem evidência de pagamento vão para revisão nos logs, preservando o acesso que já havia sido concedido.
 - A Academia só grava pedidos com produtos mapeados ou pedidos já registrados. O banco evita concessões duplicadas e mantém compras paralelas do mesmo curso.
-- Se o e-mail da compra ainda não tiver conta verificada, o pedido fica reservado. O envio do primeiro acesso e a conciliação automática após a verificação de e-mail são etapas pendentes.
+- Se o e-mail da compra ainda não tiver conta verificada, o pedido fica reservado. A Academia envia um convite do Supabase ao comprador e vincula a reserva quando ele confirma o e-mail e entra. Compradores com conta verificada recebem o acesso na conta existente. O botão **Criar minha senha** permite recuperar o primeiro acesso se o convite expirar ou não chegar.
 - Erros de consulta ou de gravação respondem 503 para que a wBuy reenvie o evento. Confira os logs de envio da loja se o webhook ficar indisponível. A wBuy pode desativá-lo após as tentativas previstas. O endpoint registra apenas o identificador do pedido e a etapa da falha ou revisão.
 - O pacote segue a mesma conciliação quando seu ID estiver mapeado aos dez cursos. A renovação depende de um novo pedido confirmado. A revisão de devolução parcial e a reconciliação periódica ainda precisam de fluxo operacional.
+
+## Convites do painel
+
+Em **Painel de aulas → Convites de acesso**, selecione um curso publicado, informe o e-mail do aluno e escolha **Compra externa · 1 ano** ou **Teste · 7 dias**. O prazo começa na data do registro. Reenviar para o mesmo e-mail, curso e tipo reaproveita a reserva vigente. A conta precisa confirmar o mesmo endereço para receber o curso.
+
+Os convites reutilizam o SMTP do Supabase e a URL da Academia em `ACADEMIA_INVITE_URL`, incluída na lista de redirecionamentos permitidos do projeto. Se o envio falhar após uma compra, o acesso continua reservado. O aluno pode solicitar outro link em **Criar minha senha**.
 
 ## Referências
 

@@ -12,6 +12,10 @@
     .panel-header h1 { margin:0 }
     .workspace { display:grid; grid-template-columns:minmax(260px, 1fr) minmax(0, 1.8fr); gap:1rem; margin-top:1.4rem; align-items:start }
     .panel, .work-card { background:var(--panel); border:1px solid #2c3541; border-radius:12px; padding:clamp(1rem,2vw,1.5rem) }
+    #invitations { margin-top:1.4rem }
+    #invitations summary { cursor:pointer; font-weight:700 }
+    #invitation-fields { margin-top:1rem }
+    #invite-feedback:empty { display:none }
     .panel h2 { margin:0 0 .75rem; font-size:1.15rem }
     .work-card h2 { margin:0 0 .5rem }
     .panel form, .panel fieldset, .field { display:grid; gap:.5rem }
@@ -35,7 +39,7 @@
     [hidden] { display:none!important }
     @media (max-width:730px) { .workspace { grid-template-columns:1fr } }
   </style>
-  <script type="module" src="/painel.js?v=2"></script>
+  <script type="module" src="/painel.js?v=3"></script>
 </head>
 <body>
   <header><a class="brand" href="/piloto.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
@@ -46,6 +50,28 @@
     </div>
     <p id="editor-status" role="status">Verificando acesso ao painel…</p>
     <div id="editor" hidden>
+      <details id="invitations" class="panel">
+        <summary>Convites de acesso</summary>
+        <form id="invite-form">
+          <div id="invitation-fields" class="editor-grid">
+            <label class="field" for="invite-email">E-mail do aluno
+              <input id="invite-email" type="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label class="field" for="invite-course">Curso
+              <select id="invite-course" required><option value="">Selecione</option></select>
+            </label>
+            <label class="field" for="invite-purpose">Tipo de acesso
+              <select id="invite-purpose" required>
+                <option value="">Selecione</option>
+                <option value="external">Compra externa · 1 ano</option>
+                <option value="test">Teste · 7 dias</option>
+              </select>
+            </label>
+          </div>
+          <div><button id="invite-submit" class="primary" type="submit">Enviar convite</button></div>
+          <p id="invite-feedback" role="status"></p>
+        </form>
+      </details>
       <div class="workspace">
         <section class="panel" aria-labelledby="lessons-title">
           <div class="list-tools">

@@ -5,6 +5,7 @@ const course = byId("course");
 const lesson = byId("lesson");
 const form = byId("lesson-form");
 const upload = byId("upload-form");
+const inviteForm = byId("invite-form");
 const status = byId("editor-status");
 const feedback = byId("editor-feedback");
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -237,6 +238,39 @@ upload.addEventListener("submit", event => {
   });
 });
 
+inviteForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = byId("invite-submit");
+  const feedback = byId("invite-feedback");
+  if (button.disabled) return;
+  button.disabled = true;
+  feedback.textContent = "Enviando convite…";
+  try {
+    const response = await fetch("/api/admin/invitations", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: byId("invite-email").value,
+        course: byId("invite-course").value,
+        purpose: byId("invite-purpose").value,
+      }),
+      cache: "no-store",
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Não foi possível enviar o convite.");
+    if (result.delivery === "sent") {
+      feedback.textContent = "Convite enviado. O acesso usa o e-mail informado.";
+      inviteForm.reset();
+    } else {
+      feedback.textContent = "Acesso registrado. Aguarde dois minutos antes de tentar reenviar o convite.";
+    }
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 try {
   token = sessionStorage.getItem("academia.pilot.session");
   if (!token) {
@@ -249,9 +283,10 @@ try {
     if (!staff.length) {
       status.textContent = "Esta conta não tem permissão para editar aulas.";
     } else {
-      const courses = await data("academia_courses", { filters: { select: "slug,title", order: "title.asc" } });
+      const courses = await data("academia_courses", { filters: { select: "slug,title,published", order: "title.asc" } });
       if (!courses.length) throw new Error("Nenhum curso cadastrado.");
       course.replaceChildren(...courses.map(item => new Option(item.title, item.slug)));
+      byId("invite-course").append(...courses.filter(item => item.published).map(item => new Option(item.title, item.slug)));
       await loadLessons("primeira-aula");
       status.textContent = "";
       byId("editor").hidden = false;

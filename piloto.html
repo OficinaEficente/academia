@@ -37,7 +37,7 @@
     #downloads { display:flex; flex-wrap:wrap; gap:.65rem; padding:0; list-style:none }
     [hidden] { display:none !important }
   </style>
-  <script type="module" src="/piloto.js?v=12"></script>
+  <script type="module" src="/piloto.js?v=13"></script>
 </head>
 <body>
   <header><a class="brand" href="/demo.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
@@ -70,6 +70,12 @@
         <label for="code">Se o e-mail trouxer um código, digite-o aqui</label>
         <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required>
         <button class="primary">Validar código</button>
+        <button type="button" class="secondary" data-back-login>Voltar ao login</button>
+      </form>
+      <form id="invite-form" hidden>
+        <label for="invite-email">E-mail que recebeu o link</label>
+        <input id="invite-email" name="email" autocomplete="email" type="email" maxlength="254" required>
+        <button id="accept-invite" type="submit">Continuar</button>
         <button type="button" class="secondary" data-back-login>Voltar ao login</button>
       </form>
       <form id="new-password-form" hidden>

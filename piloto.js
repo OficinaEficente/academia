@@ -5,6 +5,7 @@ const emailForm = byId("email-form");
 const codeForm = byId("code-form");
 const linkForm = byId("link-form");
 const passwordForm = byId("new-password-form");
+const inviteForm = byId("invite-form");
 const newPassword = byId("new-password");
 const passwordToggles = document.querySelectorAll("[data-password-toggle]");
 const session = byId("session");
@@ -34,6 +35,8 @@ const passwordStepKey = "academia.pilot.password-step";
 let config;
 let email;
 let linkMode = "first";
+let inviteSession;
+let claimedSession;
 let token;
 let busy = false;
 
@@ -85,6 +88,7 @@ function show(step) {
   linkForm.hidden = step !== "link";
   codeForm.hidden = step !== "code";
   passwordForm.hidden = step !== "password";
+  inviteForm.hidden = step !== "invite";
   session.hidden = step !== "session";
   if (step === "session") void updateStaffLink();
 }
@@ -133,6 +137,9 @@ function resetSession(text) {
   byId("admin-link").hidden = true;
   lessonMaterials.hidden = true;
   token = undefined;
+  inviteSession = undefined;
+  claimedSession = undefined;
+  inviteForm.reset();
   for (const key of [sessionKey, refreshKey, passwordStepKey]) sessionStorage.removeItem(key);
   resetPasswordFields();
   classroom.hidden = true;
@@ -382,6 +389,18 @@ async function checkAccess(requestedCourse) {
   retryAccess.hidden = true;
   message("Verificando o acesso aos cursos…");
   try {
+    let reconciliationFailed = false;
+    if (token !== claimedSession) {
+      const claim = await fetch("/api/me/claim-access", {
+        method: "POST", headers: { Authorization: "Bearer " + token }, cache: "no-store",
+      }).catch(() => null);
+      if (claim?.status === 401) {
+        resetSession("Sua sessão expirou. Entre novamente.");
+        return;
+      }
+      reconciliationFailed = !claim?.ok && claim?.status !== 403;
+      if (!reconciliationFailed) claimedSession = token;
+    }
     const [access, catalog] = await Promise.all([
       readData("academia_my_course_access", { select: "course_slug,active,expires_at" }),
       readData("academia_courses", { select: "slug,title,sales_url", published: "eq.true" }),
@@ -400,7 +419,9 @@ async function checkAccess(requestedCourse) {
     if (!ownedCourses.has(courseSlug)) {
       byId("title").textContent = "Academia da Direção Hidráulica";
       const expired = requestedCourse && courseAccess.get(requestedCourse)?.active === false;
-      message(expired ? "O acesso a este curso venceu. Veja a opção de renovação em Meus cursos."
+      retryAccess.hidden = !reconciliationFailed;
+      message(reconciliationFailed ? "Não foi possível verificar compras ou convites agora. Tente novamente."
+        : expired ? "O acesso a este curso venceu. Veja a opção de renovação em Meus cursos."
         : ownedCourses.size ? "Este curso ainda não está liberado para a sua conta." : "");
       return;
     }
@@ -487,6 +508,51 @@ async function resumeSession() {
   return true;
 }
 
+async function prepareInvite(fragment) {
+  const accessToken = fragment.get("access_token");
+  const refreshToken = fragment.get("refresh_token");
+  if (!accessToken || !refreshToken) throw new Error("Missing invitation session");
+  const response = await fetch(new URL("/auth/v1/user", config.url), {
+    headers: { apikey: config.key, Authorization: "Bearer " + accessToken },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Invalid invitation");
+  const user = await response.json();
+  if (!user.id || !user.email || !user.email_confirmed_at) throw new Error("Invalid invitation account");
+  inviteSession = { id: user.id, email: user.email.toLowerCase(), refreshToken, type: fragment.get("type") };
+  byId("title").textContent = "Confirme seu acesso";
+  message("Informe o e-mail que recebeu este link para continuar.");
+  show("invite");
+  byId("invite-email").focus();
+}
+
+inviteForm.addEventListener("submit", event => {
+  event.preventDefault();
+  run(byId("accept-invite"), async () => {
+    const invited = inviteSession;
+    if (!invited || byId("invite-email").value.trim().toLowerCase() !== invited.email) {
+      message("Informe o mesmo e-mail que recebeu o link.");
+      return;
+    }
+    const response = await auth("token?grant_type=refresh_token", { refresh_token: invited.refreshToken });
+    if (!response.ok) {
+      resetSession("O link perdeu a validade. Use Criar minha senha para solicitar outro.");
+      return;
+    }
+    const data = await response.json();
+    if (data.user?.id !== invited.id) {
+      resetSession("Não foi possível confirmar este link. Solicite outro.");
+      return;
+    }
+    inviteSession = undefined;
+    inviteForm.reset();
+    storeSession(data);
+    sessionStorage.removeItem(passwordStepKey);
+    if (invited.type === "invite") showPasswordStep("first");
+    else await showAccount();
+  });
+});
+
 async function finishLogin(code) {
   const stored = localStorage.getItem(verifierKey);
   if (!stored) {
@@ -550,6 +616,14 @@ linkForm.addEventListener("submit", event => {
   run(linkForm.querySelector("button"), async () => {
     email = byId("link-email").value.trim();
     const response = await requestLink();
+    if (!response.ok && linkMode === "first" && response.status !== 429) {
+      await fetch("/api/first-access", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }), cache: "no-store",
+      });
+      show("email");
+      message("Se houver acesso reservado para este e-mail, você receberá um convite. Confira sua caixa de entrada.");
+      return;
+    }
     if (!response.ok) {
       message(response.status === 429
         ? "O limite de envio foi atingido. Use o último link válido ou aguarde para solicitar outro."
@@ -620,7 +694,9 @@ retryAccess.addEventListener("click", () => run(retryAccess, checkAccess));
 
 const callback = new URL(location.href);
 const callbackCode = callback.searchParams.get("code");
-const callbackError = callback.searchParams.has("error") || new URLSearchParams(callback.hash.slice(1)).has("error");
+const callbackFragment = new URLSearchParams(callback.hash.slice(1));
+const callbackError = callback.searchParams.has("error") || callbackFragment.has("error");
+const callbackInvite = ["invite", "magiclink"].includes(callbackFragment.get("type"));
 if (callbackCode || callbackError || callback.hash) history.replaceState(null, "", callback.pathname);
 
 try {
@@ -630,6 +706,8 @@ try {
   if (callbackCode && !callbackError) {
     message("Validando o link de acesso…");
     await finishLogin(callbackCode);
+  } else if (callbackInvite && !callbackError) {
+    await prepareInvite(callbackFragment);
   } else if (callbackError || !(await resumeSession())) {
     show("email");
     message(callbackError ? "O link expirou ou é inválido. Solicite um novo link." : "");
