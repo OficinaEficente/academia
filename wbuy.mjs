@@ -87,19 +87,32 @@ async function readEvent(request) {
 async function getOrder(id, token) {
   const url = new URL(orderEndpoint);
   url.searchParams.set("id", id);
-  const response = await fetch(url, {
-    headers: {
-      Authorization: "Bearer " + token,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "User-Agent": "Academia Oficina Eficiente (eficienteoficina@gmail.com)",
-    },
-    redirect: "error",
-    signal: AbortSignal.timeout(8000),
-  });
+  const signal = AbortSignal.timeout(8000);
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "User-Agent": "Academia Oficina Eficiente (eficienteoficina@gmail.com)",
+      },
+      redirect: "manual",
+      signal,
+    });
+  } catch {
+    throw new Error(signal.aborted ? "wbuy_timeout" : "wbuy_fetch_failed");
+  }
   if (!response.ok) throw new Error("wbuy_" + response.status);
-  const { code, data } = await response.json();
-  if (code !== "010" || !Array.isArray(data) || data.length !== 1 || numericId(data[0]?.id) !== id) {
+
+  let order;
+  try {
+    order = await response.json();
+  } catch {
+    throw new Error(signal.aborted ? "wbuy_timeout" : "wbuy_non_json");
+  }
+  const data = order?.data;
+  if (order?.code !== "010" || !Array.isArray(data) || data.length !== 1 || numericId(data[0]?.id) !== id) {
     throw new Error("order_mismatch");
   }
   return data[0];
@@ -184,7 +197,7 @@ export async function handleWbuyWebhook(request, env, json) {
     return json({ ok: true });
   } catch (error) {
     const detail = error instanceof Error ? error.message : "";
-    const code = /^(?:wbuy_[1-5]\d\d|supabase_[1-5]\d\d|order_mismatch|invalid_order|invalid_payment_date|order_not_updated)$/.test(detail)
+    const code = /^(?:wbuy_[1-5]\d\d|wbuy_timeout|wbuy_fetch_failed|wbuy_non_json|supabase_[1-5]\d\d|order_mismatch|invalid_order|invalid_payment_date|order_not_updated)$/.test(detail)
       ? detail : "reconciliation_unavailable";
     console.warn("wbuy_reconciliation_failed", { orderId: id, stage: failureStage, code });
     return json({ error: "Conciliação temporariamente indisponível.", stage: failureStage, code }, 503);
