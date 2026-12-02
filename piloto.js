@@ -5,6 +5,8 @@ const emailForm = byId("email-form");
 const codeForm = byId("code-form");
 const linkForm = byId("link-form");
 const passwordForm = byId("new-password-form");
+const newPassword = byId("new-password");
+const passwordToggles = document.querySelectorAll("[data-password-toggle]");
 const session = byId("session");
 const classroom = byId("classroom");
 const trail = byId("course-trail");
@@ -34,6 +36,45 @@ let email;
 let linkMode = "first";
 let token;
 let busy = false;
+
+function passwordVisibility(button, visible) {
+  byId(button.getAttribute("aria-controls")).type = visible ? "text" : "password";
+  button.textContent = visible ? "Ocultar" : "Mostrar";
+  button.setAttribute("aria-label", button.textContent + " " + button.dataset.passwordToggle);
+}
+
+for (const button of passwordToggles) {
+  button.addEventListener("click", () => {
+    const input = byId(button.getAttribute("aria-controls"));
+    passwordVisibility(button, input.type === "password");
+  });
+}
+
+function updatePasswordTips() {
+  const value = newPassword.value;
+  const checks = [
+    ["password-length", value.length >= 8],
+    ["password-uppercase", /\p{Lu}/u.test(value)],
+    ["password-symbol", /[\p{P}\p{S}]/u.test(value)],
+  ];
+  for (const [id, valid] of checks) {
+    const tip = byId(id);
+    tip.classList.toggle("valid", valid);
+    tip.firstElementChild.textContent = valid ? "✓" : "○";
+  }
+  const feedback = byId("password-feedback");
+  const summary = checks.filter(([, valid]) => valid).length + " de 3 dicas atendidas.";
+  if (feedback.textContent !== summary) feedback.textContent = summary;
+}
+
+function resetPasswordFields() {
+  passwordForm.reset();
+  for (const button of passwordToggles) passwordVisibility(button, false);
+  updatePasswordTips();
+}
+
+newPassword.addEventListener("input", updatePasswordTips);
+newPassword.addEventListener("change", updatePasswordTips);
 
 function message(text) {
   byId("status").textContent = text;
@@ -93,7 +134,7 @@ function resetSession(text) {
   lessonMaterials.hidden = true;
   token = undefined;
   for (const key of [sessionKey, refreshKey, passwordStepKey]) sessionStorage.removeItem(key);
-  passwordForm.reset();
+  resetPasswordFields();
   classroom.hidden = true;
   byId("title").textContent = "Entre na Academia";
   retryAccess.hidden = true;
@@ -406,7 +447,7 @@ function storeSession(data) {
 function showPasswordStep(purpose) {
   sessionStorage.setItem(passwordStepKey, purpose);
   byId("title").textContent = purpose === "recovery" ? "Crie uma nova senha" : "Crie sua senha";
-  passwordForm.reset();
+  resetPasswordFields();
   show("password");
   message("Escolha a senha que você usará para entrar na Academia.");
   byId("new-password").focus();
@@ -493,6 +534,7 @@ emailForm.addEventListener("submit", event => {
       email: byId("email").value.trim(), password: password.value,
     });
     password.value = "";
+    for (const toggle of passwordToggles) passwordVisibility(toggle, false);
     if (!response.ok) {
       message(response.status === 429
         ? "Muitas tentativas. Aguarde antes de tentar novamente."
@@ -550,12 +592,13 @@ passwordForm.addEventListener("submit", event => {
     }
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      message(error.code === "same_password"
-        ? "A nova senha deve ser diferente da atual."
-        : "O Supabase não aceitou a senha. Escolha outra e tente novamente.");
+      const code = error.error_code ?? error.code ?? response.headers.get("x-sb-error-code");
+      if (code === "same_password") message("Você já usa essa senha. Escolha uma senha diferente da atual.");
+      else if (code === "weak_password") message("Essa senha é fraca. Use as dicas abaixo para criar uma senha mais forte.");
+      else message("Não foi possível salvar a senha. Tente novamente.");
       return;
     }
-    passwordForm.reset();
+    resetPasswordFields();
     sessionStorage.removeItem(passwordStepKey);
     await showAccount();
   });

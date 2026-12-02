@@ -11,6 +11,12 @@
     section { background:var(--panel); padding:clamp(1rem, 4vw, 2rem); border-radius:12px }
     form { display:grid; gap:12px; max-width:380px; margin-top:1.25rem }
     input { padding:10px; width:100%; font:inherit }
+    .password-field { display:flex;align-items:stretch;gap:.5rem }
+    .password-field input { min-width:0 }
+    .password-toggle { flex:none }
+    .password-dicas { margin:0;padding:0;list-style:none;color:#b6c1cf;line-height:1.55 }
+    .password-dicas span { display:inline-block;width:1.25em }
+    .password-dicas .valid { color:#8be1a2 }
     .auth-actions { display:flex; flex-wrap:wrap; gap:.5rem }
     button:disabled { opacity:.6; cursor:wait }
     main:has(#classroom:not([hidden])) { width:min(100% - 2rem, 1150px) }
@@ -31,7 +37,7 @@
     #downloads { display:flex; flex-wrap:wrap; gap:.65rem; padding:0; list-style:none }
     [hidden] { display:none !important }
   </style>
-  <script type="module" src="/piloto.js?v=11"></script>
+  <script type="module" src="/piloto.js?v=12"></script>
 </head>
 <body>
   <header><a class="brand" href="/demo.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
@@ -44,7 +50,10 @@
         <label for="email">E-mail</label>
         <input id="email" name="email" autocomplete="username" type="email" required>
         <label for="password">Senha</label>
-        <input id="password" name="password" autocomplete="current-password" type="password" required>
+        <div class="password-field">
+          <input id="password" name="password" autocomplete="current-password" type="password" required>
+          <button type="button" class="secondary password-toggle" data-password-toggle="a senha" aria-controls="password" aria-label="Mostrar a senha">Mostrar</button>
+        </div>
         <button class="primary">Entrar</button>
         <div class="auth-actions">
           <button id="first-access" type="button" class="secondary">Criar minha senha</button>
@@ -65,10 +74,25 @@
       </form>
       <form id="new-password-form" hidden>
         <label for="new-password">Nova senha</label>
-        <input id="new-password" name="password" autocomplete="new-password" type="password" minlength="8" required>
+        <div class="password-field">
+          <input id="new-password" aria-describedby="password-requirements" name="password" autocomplete="new-password" type="password" minlength="8" required>
+          <button type="button" class="secondary password-toggle" data-password-toggle="a senha" aria-controls="new-password" aria-label="Mostrar a senha">Mostrar</button>
+        </div>
+        <div id="password-requirements">
+          <strong>Dicas para uma senha forte</strong>
+          <ul class="password-dicas">
+            <li id="password-length"><span aria-hidden="true">○</span>Pelo menos 8 caracteres</li>
+            <li id="password-uppercase"><span aria-hidden="true">○</span>Uma letra maiúscula</li>
+            <li id="password-symbol"><span aria-hidden="true">○</span>Um caractere especial, como ! ou @</li>
+          </ul>
+          <p id="password-feedback" class="muted" role="status">0 de 3 dicas atendidas.</p>
+        </div>
         <label for="confirm-password">Confirme a nova senha</label>
-        <input id="confirm-password" name="confirm-password" autocomplete="new-password" type="password" minlength="8" required>
-        <p class="muted">Use pelo menos 8 caracteres. Esta senha vale para os serviços que usam a mesma conta da Oficina Eficiente.</p>
+        <div class="password-field">
+          <input id="confirm-password" name="confirm-password" autocomplete="new-password" type="password" minlength="8" required>
+          <button type="button" class="secondary password-toggle" data-password-toggle="a confirmação da senha" aria-controls="confirm-password" aria-label="Mostrar a confirmação da senha">Mostrar</button>
+        </div>
+        <p class="muted">Esta senha vale para os serviços que usam a mesma conta da Oficina Eficiente.</p>
         <button id="save-password" class="primary">Salvar senha e entrar</button>
         <button id="cancel-password" type="button" class="secondary">Cancelar</button>
       </form>
