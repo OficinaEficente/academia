@@ -17,6 +17,9 @@ let activeLesson;
 let savedProgress = [];
 let publishedCourses = new Map();
 let ownedCourses = new Set();
+let courseAccess = new Map();
+let expiryTimer;
+const displayDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
 let writes = Promise.resolve();
 const completion = byId("complete-lesson");
 const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"]];
@@ -80,7 +83,9 @@ function resetSession(text) {
   activeCourse = undefined;
   activeLesson = undefined;
   savedProgress = [];
+  clearTimeout(expiryTimer);
   ownedCourses.clear();
+  courseAccess.clear();
   publishedCourses.clear();
   byId("my-courses").hidden = true;
   renderCatalog();
@@ -165,6 +170,10 @@ async function showMaterials(lesson, request, courseSlug) {
 }
 
 function openLesson(lesson, selected) {
+  if (Date.parse(courseAccess.get(activeCourse)?.expires_at) <= Date.now()) {
+    void checkAccess(activeCourse);
+    return;
+  }
   const request = ++lessonRequest;
   activeLesson = lesson.slug;
   const courseSlug = activeCourse;
@@ -267,6 +276,8 @@ completion.addEventListener("click", () => run(completion, async () => {
 }));
 
 function catalogCard(slug, title, owned) {
+  const access = courseAccess.get(slug);
+  const expired = access && !access.active;
   const card = document.createElement("article");
   card.className = "pilot-course-card";
   if (courseOffers.some(([id]) => id === slug && id !== "civic")) {
@@ -280,7 +291,8 @@ function catalogCard(slug, title, owned) {
   const heading = document.createElement("h3");
   heading.textContent = title;
   const status = document.createElement("p");
-  status.textContent = owned ? "Liberado" : "Bloqueado";
+  status.textContent = owned ? "Liberado até " + displayDate.format(new Date(access.expires_at))
+    : expired ? "Acesso vencido" : "Curso avulso · R$ 89";
   let action;
   if (owned) {
     action = document.createElement("button");
@@ -293,8 +305,8 @@ function catalogCard(slug, title, owned) {
     });
   } else {
     action = document.createElement("a");
-    action.href = publishedCourses.get(slug)?.sales_url ?? "https://" + slug + ".oficinaeficiente.com.br/";
-    action.textContent = "Comprar curso";
+    action.href = publishedCourses.get(slug)?.sales_url ?? "https://" + (slug === "s10" ? "caixas10" : slug) + ".oficinaeficiente.com.br/";
+    action.textContent = expired ? "Renovar acesso" : "Comprar curso";
   }
   action.className = owned ? "primary" : "secondary";
   card.append(heading, status, action);
@@ -306,12 +318,22 @@ function renderCatalog() {
   for (const [slug, course] of publishedCourses) courses.set(slug, course.title);
   const catalog = [...courses];
   byId("all-courses").replaceChildren(...catalog.map(([slug, title]) => catalogCard(slug, title, ownedCourses.has(slug))));
-  const mine = catalog.filter(([slug]) => ownedCourses.has(slug));
-  byId("owned-courses").replaceChildren(...mine.map(([slug, title]) => catalogCard(slug, title, true)));
+  const mine = catalog.filter(([slug]) => courseAccess.has(slug));
+  byId("owned-courses").replaceChildren(...mine.map(([slug, title]) => catalogCard(slug, title, ownedCourses.has(slug))));
   byId("owned-empty").hidden = Boolean(mine.length);
 }
 
+function monitorExpiration(courseSlug) {
+  const remaining = Date.parse(courseAccess.get(courseSlug).expires_at) - Date.now();
+  expiryTimer = setTimeout(() => {
+    if (courseSlug !== activeCourse) return;
+    if (Date.parse(courseAccess.get(courseSlug).expires_at) <= Date.now()) void checkAccess(courseSlug);
+    else monitorExpiration(courseSlug);
+  }, Math.min(Math.max(remaining, 250), 86400000));
+}
+
 async function checkAccess(requestedCourse) {
+  clearTimeout(expiryTimer);
   classroom.hidden = true;
   activeLesson = undefined;
   ++lessonRequest;
@@ -320,7 +342,7 @@ async function checkAccess(requestedCourse) {
   message("Verificando o acesso aos cursos…");
   try {
     const [access, catalog] = await Promise.all([
-      readData("academia_entitlements", { select: "course_slug" }),
+      readData("academia_my_course_access", { select: "course_slug,active,expires_at" }),
       readData("academia_courses", { select: "slug,title,sales_url", published: "eq.true" }),
     ]);
     if (access.status === 401 || catalog.status === 401) {
@@ -329,13 +351,16 @@ async function checkAccess(requestedCourse) {
     }
     if (!access.ok || !catalog.ok) throw new Error("Access check failed");
     publishedCourses = new Map((await catalog.json()).map(course => [course.slug, course]));
-    ownedCourses = new Set((await access.json()).map(row => row.course_slug).filter(slug => publishedCourses.has(slug)));
+    courseAccess = new Map((await access.json()).filter(row => publishedCourses.has(row.course_slug)).map(row => [row.course_slug, row]));
+    ownedCourses = new Set([...courseAccess.values()].filter(row => row.active).map(row => row.course_slug));
     const courseSlug = requestedCourse ?? (ownedCourses.has(activeCourse) ? activeCourse : [...ownedCourses][0]);
     byId("my-courses").hidden = false;
     renderCatalog();
     if (!ownedCourses.has(courseSlug)) {
       byId("title").textContent = "Academia da Direção Hidráulica";
-      message(ownedCourses.size ? "Este curso ainda não está liberado para a sua conta." : "");
+      const expired = requestedCourse && courseAccess.get(requestedCourse)?.active === false;
+      message(expired ? "O acesso a este curso venceu. Veja a opção de renovação em Meus cursos."
+        : ownedCourses.size ? "Este curso ainda não está liberado para a sua conta." : "");
       return;
     }
     activeCourse = courseSlug;
@@ -357,6 +382,7 @@ async function checkAccess(requestedCourse) {
     } catch {}
     renderCatalog();
     openCourse(await lessons.json());
+    monitorExpiration(courseSlug);
   } catch {
     retryAccess.hidden = false;
     message("Você entrou na Academia. Tente verificar o acesso novamente.");

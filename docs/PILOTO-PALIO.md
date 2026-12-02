@@ -35,7 +35,9 @@ O piloto abre um curso liberado após o login e mostra os demais em **Todos os c
 
 ## Produto de teste na wBuy
 
-- Produto informado para o Palio: `5994009`.
+- Produto informado para o Palio: `5994009`, avulso por R$ 89.
+- Pacote fechado: os dez cursos por R$ 497. O identificador e o link de checkout ainda precisam ser cadastrados.
+- As concessões vencem após um ano. A área do aluno mantém os cursos vencidos visíveis para renovação.
 - [Página do produto na System Auto Parts](https://www.systemautoparts.com.br/treinamento-de-direcao-hidraulica-palio-fire/)
 
 Confirme em um pedido de teste onde esse identificador aparece, inclusive se houver variante ou SKU separado. O webhook de pagamento e a vinculação da compra ao e-mail verificado ficam para a etapa seguinte.

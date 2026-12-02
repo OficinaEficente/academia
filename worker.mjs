@@ -56,12 +56,12 @@ async function handleApi(request, env, pathname) {
 
   try {
     if (!route) {
-      const rows = await getRows(env, token, "academia_entitlements", {
-        select: "course:academia_courses!inner(slug)",
+      const rows = await getRows(env, token, "academia_my_course_access", {
+        select: "course_slug", active: "eq.true",
         order: "course_slug.asc",
       });
       if (!rows) return json({ error: "Entre na sua conta." }, 401);
-      return json({ courses: [...new Set(rows.map(row => row.course.slug))] });
+      return json({ courses: [...new Set(rows.map(row => row.course_slug))] });
     }
 
     const [, course, lesson] = route;

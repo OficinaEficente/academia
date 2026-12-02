@@ -2,13 +2,14 @@
 
 ## Experiência de compra avulsa
 
-Cada compra libera um curso na conta do aluno. O catálogo continua visível por inteiro, inclusive para visitantes. Depois de entrar, o aluno vê primeiro os cursos adquiridos em **Meus cursos**. Abaixo, **Todos os cursos** exibe os dez cursos, incluindo os adquiridos. Só os cursos adquiridos dão acesso às aulas. Cada curso bloqueado continua visível como oferta e tem seu próprio botão **Comprar curso**, para o aluno iniciar outra compra diretamente pelo catálogo.
+O curso avulso custa **R$ 89** e libera um curso. O pacote completo custa **R$ 497** e libera os dez cursos do lançamento. Nesta etapa, o comprador escolhe um avulso ou o pacote integral. Quando houver mais cursos, a oferta poderá permitir escolha dos títulos antes da compra. O catálogo continua visível por inteiro, inclusive para visitantes. Depois de entrar, o aluno vê primeiro os cursos adquiridos em **Meus cursos**. Abaixo, **Todos os cursos** exibe os dez cursos, incluindo os adquiridos. Só os cursos adquiridos dão acesso às aulas. Cada curso bloqueado continua visível como oferta e tem seu próprio botão **Comprar curso**, para o aluno iniciar outra compra diretamente pelo catálogo.
 
 | Estado | O que aparece | Ação |
 | --- | --- | --- |
 | Curso adquirido | Capa colorida, rótulo **Liberado** e progresso | **Assistir** ou **Continuar** |
 | Curso disponível para compra | Capa em preto e branco, cadeado, rótulo **Bloqueado**, descrição e preço | **Comprar curso**, que abre a página de vendas do curso |
 | Pedido em processamento | Capa em preto e branco e mensagem **Aguardando confirmação do pagamento** | **Ver pedido** |
+| Acesso vencido | O curso permanece em **Meus cursos** com indicação de vencimento. Aulas e downloads ficam bloqueados. | **Renovar acesso** |
 | Acesso revogado | Curso volta ao estado bloqueado e deixa de abrir o player | **Comprar curso** ou consultar o pedido |
 
 O botão de compra permanece legível e utilizável com teclado e no celular. A mesma regra vale para qualquer destaque na página inicial. O visitante pode abrir a página de vendas e comprar sem criar conta na Academia. Exemplo: [página do Palio](https://palio.oficinaeficiente.com.br/) → checkout wBuy → pagamento confirmado → acesso na Academia.
@@ -34,7 +35,7 @@ A integração de pagamento, permissões por compra e reprodução protegida ser
 | Catálogo e área do aluno | Frontend existente, adaptado para login, estados de acesso e links para as páginas de vendas. |
 | Autenticação e banco | Supabase Auth com login por link enviado ao e-mail e Postgres para catálogo, pedidos e permissões. Usar SMTP de produção. |
 | Processamento de pedidos | Funções de servidor para receber notificações, consultar pedidos na wBuy e reconciliar divergências. Supabase Edge Functions é a proposta inicial, a validar no piloto técnico. |
-| Venda | Cada página de vendas encaminha ao checkout hospedado pela wBuy. Cada produto ou variante é mapeado a um curso. |
+| Venda | Cada página de vendas encaminha ao checkout hospedado pela wBuy. Cada produto ou variante é mapeado ao curso avulso ou aos dez cursos do pacote. |
 | Reprodução | Vídeos no Eduzz SafeVideo. A Academia verifica o acesso à aula no servidor antes de entregar o player. A viabilidade da proteção no provedor é verificada no piloto. |
 
 Dados mínimos:
@@ -47,14 +48,18 @@ Dados mínimos:
 
 No banco, cada aluno pode consultar somente seus pedidos, permissões e progresso. Credenciais da wBuy e referências privadas do SafeVideo ficam no servidor. Uma concessão ativa é exigida a cada abertura de aula, inclusive por URL direta. Respostas personalizadas e dados do player ficam fora de caches compartilhados.
 
+## Prazo e renovação
+
+Cada concessão dura **um ano** a partir da liberação. A compra do pacote cria uma concessão por curso para os dez títulos incluídos na oferta. No vencimento, o aluno mantém a conta e o progresso, e pode renovar pela oferta disponível. A renovação depende de um novo pagamento confirmado. O checkout e o preço da renovação serão configurados com as ofertas da wBuy.
+
 ## Do checkout à liberação
 
 A compra pode começar pela página de vendas ou pelo botão no catálogo da Academia. O botão abre a página de vendas específica do curso, de onde o aluno segue para o checkout wBuy. Se usar o mesmo e-mail da conta, o novo curso aparece em **Meus cursos** assim que o pagamento for confirmado.
 
-1. A pessoa visita a página de vendas do curso, como `palio.oficinaeficiente.com.br`, e segue para o checkout da wBuy. A compra pode incluir um ou mais cursos e dispensa cadastro prévio na Academia.
+1. A pessoa visita a página de vendas do curso, como `palio.oficinaeficiente.com.br`, e segue para o checkout da wBuy. A compra é de um avulso ou do pacote fechado e dispensa cadastro prévio na Academia.
 2. A wBuy envia a notificação do pedido à Academia. Após consultar o pedido na API, o servidor vincula os itens ao e-mail informado no checkout. Se já houver conta com esse e-mail verificado, os cursos aparecem em **Meus cursos**. Se ainda não houver, o acesso fica reservado até a pessoa confirmar o mesmo e-mail pelo link de primeiro acesso. Divergências seguem para atendimento com verificação da identidade do comprador.
 3. Ao receber pedidos ou mudanças de status, registrar a notificação de forma durável e responder com sucesso após o registro. Confirmar no piloto os métodos HTTP, o formato e a autenticação disponíveis. Tratar a notificação como gatilho e consultar a wBuy no servidor para confirmar loja, pedido, itens e status antes de conceder ou revogar acesso.
-4. Atualizar pedido, itens e permissões em uma transação idempotente. Liberar todos os cursos correspondentes aos itens pagos e mapeados do pedido. Itens sem mapeamento ficam registrados para atendimento. Eventos duplicados e atrasados precisam convergir para o estado atual confirmado, sem reativar uma permissão com uma notificação antiga. Pedidos pendentes continuam bloqueados. Confirmar os estados efetivos de pagamento, cancelamento, estorno, estorno parcial e contestação com o gateway da loja.
+4. Atualizar pedido, itens e permissões em uma transação idempotente. Liberar todos os cursos correspondentes aos itens pagos e mapeados do pedido, com validade anual por concessão. Itens sem mapeamento ficam registrados para atendimento. Eventos duplicados e atrasados precisam convergir para o estado atual confirmado, sem reativar uma permissão com uma notificação antiga. Pedidos pendentes continuam bloqueados. Confirmar os estados efetivos de pagamento, cancelamento, estorno, estorno parcial e contestação com o gateway da loja.
 5. Quando a wBuy permitir configurar o retorno, direcionar o comprador à Academia para consultar o pedido. Para compras confirmadas, enviar o link de primeiro acesso ao e-mail da compra quando necessário. Se o pedido ainda estiver pendente, mostrar **Aguardando confirmação do pagamento** ao comprador identificado. Rodar reconciliação periódica e alertar quando eventos falharem repetidamente. A wBuy documenta que pode desativar um webhook após falhas consecutivas.
 
 ## Validação do SafeVideo
@@ -78,6 +83,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 - **Acesso** — login por senha, primeiro acesso e recuperação disponíveis para contas já cadastradas.
 - **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas aparecem no catálogo. O Palio é o curso do piloto com lição cadastrada.
 - **Trilha e progresso** — o painel edita vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
+- **Validade** — a prévia mostra vencimento e opção de renovar no avulso. O pacote aguarda o cadastro de checkout.
 - **Compra** — o processamento da wBuy e os testes de liberação e estorno continuam pendentes.
 
 ## Decisões em aberto
