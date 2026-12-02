@@ -29,6 +29,10 @@ Na página `/piloto.html`, use **Criar minha senha** para receber o link do prim
 
 O primeiro acesso está disponível para contas já cadastradas. A criação de contas a partir do pagamento continua dependente da integração wBuy.
 
+## Catálogo e progresso
+
+O piloto abre um curso liberado após o login e mostra os demais em **Todos os cursos**. **Meus cursos** contém apenas cursos publicados que têm uma concessão ativa para a sessão. Use **Marcar como concluída** para salvar a conclusão da aula. Ao reabrir o curso com a mesma conta, a página seleciona a última aula registrada no Supabase.
+
 ## Produto de teste na wBuy
 
 - Produto informado para o Palio: `5994009`.

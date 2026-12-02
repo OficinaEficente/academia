@@ -73,6 +73,13 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 | 3. Aulas e progresso | Trilha real com vídeo, texto e downloads privados por aula, editor no painel e progresso persistido por aluno. | O comprador assiste e retoma em outro dispositivo. Conta sem acesso não recebe o player. A revogação bloqueia novas aberturas e segue a política de expiração validada no piloto. |
 | 4. Lançamento | Preparar os 10 cursos para a estreia, incluindo capas, ofertas, trilhas, alertas e atendimento. | Validar os dez cursos em homologação, da oferta à abertura da aula, antes de publicar o catálogo de lançamento. Suporte consegue localizar um pedido, explicar o bloqueio e reprocessar a concessão com registro de auditoria. |
 
+## Situação da homologação
+
+- **Acesso** — login por senha, primeiro acesso e recuperação disponíveis para contas já cadastradas.
+- **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas aparecem no catálogo. O Palio é o curso do piloto com lição cadastrada.
+- **Trilha e progresso** — o painel edita vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
+- **Compra** — o processamento da wBuy e os testes de liberação e estorno continuam pendentes.
+
 ## Decisões em aberto
 
 - **Catálogo inicial** — confirmar os dois títulos restantes, preços, SKUs ou variantes da wBuy e referências privadas das aulas para os dez cursos.

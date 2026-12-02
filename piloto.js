@@ -12,6 +12,14 @@ const lessonTitle = byId("lesson-title");
 const lessonText = byId("lesson-text");
 const lessonMaterials = byId("lesson-materials");
 let lessonRequest = 0;
+let activeCourse;
+let activeLesson;
+let savedProgress = [];
+let publishedCourses = new Map();
+let ownedCourses = new Set();
+let writes = Promise.resolve();
+const completion = byId("complete-lesson");
+const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"]];
 const retryAccess = byId("retry-access");
 const player = byId("player");
 const verifierKey = "academia.pilot.pkce";
@@ -69,6 +77,13 @@ async function run(button, task) {
 
 function resetSession(text) {
   lessonRequest += 1;
+  activeCourse = undefined;
+  activeLesson = undefined;
+  savedProgress = [];
+  ownedCourses.clear();
+  publishedCourses.clear();
+  byId("my-courses").hidden = true;
+  renderCatalog();
   byId("admin-link").hidden = true;
   lessonMaterials.hidden = true;
   token = undefined;
@@ -114,13 +129,13 @@ async function updateStaffLink() {
   }
 }
 
-async function showMaterials(lesson, request) {
+async function showMaterials(lesson, request, courseSlug) {
   lessonMaterials.hidden = true;
   const list = byId("downloads");
   list.replaceChildren();
   try {
     const response = await readData("academia_lesson_materials", {
-      select: "id,filename,object_path", course_slug: "eq.palio",
+      select: "id,filename,object_path", course_slug: "eq." + courseSlug,
       lesson_slug: "eq." + lesson.slug, order: "created_at.asc",
     });
     if (!response.ok) throw new Error("Downloads unavailable");
@@ -151,10 +166,17 @@ async function showMaterials(lesson, request) {
 
 function openLesson(lesson, selected) {
   const request = ++lessonRequest;
+  activeLesson = lesson.slug;
+  const courseSlug = activeCourse;
+  byId("progress-status").textContent = "";
+  renderProgress();
+  void saveProgress(courseSlug, lesson.slug).catch(() => {
+    if (request === lessonRequest) byId("progress-status").textContent = "Não foi possível salvar a última aula aberta.";
+  });
   lessonTitle.textContent = lesson.title;
   lessonText.textContent = lesson.body;
   lessonText.hidden = !lesson.body.trim();
-  void showMaterials(lesson, request);
+  void showMaterials(lesson, request, courseSlug);
   for (const button of trail.children) {
     button.classList.toggle("current", button === selected);
     button.setAttribute("aria-pressed", String(button === selected));
@@ -175,54 +197,173 @@ function openLesson(lesson, selected) {
 }
 
 function openCourse(lessons) {
-  byId("title").textContent = "Curso de Direção Hidráulica do Palio";
+  byId("title").textContent = activeCourse === "palio" ? "Curso de Direção Hidráulica do Palio" : publishedCourses.get(activeCourse).title;
   message(lessons.length ? "" : "As aulas deste curso ainda não foram publicadas.");
   if (!lessons.length) return;
   const buttons = lessons.map(lesson => {
     const button = document.createElement("button");
     button.type = "button";
+    button.dataset.slug = lesson.slug;
     button.textContent = lesson.title;
     button.addEventListener("click", () => openLesson(lesson, button));
     return button;
   });
   trail.replaceChildren(...buttons);
   classroom.hidden = false;
-  openLesson(lessons[0], buttons[0]);
+  const last = savedProgress.find(item => item.course_slug === activeCourse);
+  const index = Math.max(0, lessons.findIndex(lesson => lesson.slug === last?.lesson_slug));
+  openLesson(lessons[index], buttons[index]);
 }
 
-async function checkAccess() {
-  classroom.hidden = true;
-  retryAccess.hidden = true;
-  message("Verificando o acesso ao curso…");
-  try {
-    const response = await readData("academia_entitlements", {
-      select: "course_slug", course_slug: "eq.palio", limit: "1",
+function courseProgress(courseSlug, lessonSlug) {
+  return savedProgress.find(item => item.course_slug === courseSlug && item.lesson_slug === lessonSlug);
+}
+
+function renderProgress() {
+  const completed = Boolean(courseProgress(activeCourse, activeLesson)?.completed);
+  completion.textContent = completed ? "Desmarcar conclusão" : "Marcar como concluída";
+  completion.setAttribute("aria-pressed", String(completed));
+  for (const button of trail.children) {
+    button.classList.toggle("completed", Boolean(courseProgress(activeCourse, button.dataset.slug)?.completed));
+  }
+}
+
+function saveProgress(courseSlug, lessonSlug, completed) {
+  const currentToken = token;
+  const save = writes.then(async () => {
+    if (currentToken !== token) return;
+    const response = await fetch(new URL("/rest/v1/rpc/academia_record_progress", config.url), {
+      method: "POST",
+      headers: { apikey: config.key, Authorization: "Bearer " + currentToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_course_slug: courseSlug, p_lesson_slug: lessonSlug, p_completed: completed }),
     });
-    if (response.status === 401) {
-      resetSession("Sua sessão expirou. Solicite um novo link para entrar.");
+    if (!response.ok) throw new Error("Progress write failed");
+    if (currentToken !== token) return;
+    const prior = courseProgress(courseSlug, lessonSlug);
+    savedProgress = [
+      { course_slug: courseSlug, lesson_slug: lessonSlug, completed: completed ?? prior?.completed ?? false },
+      ...savedProgress.filter(item => item !== prior),
+    ];
+    renderProgress();
+    renderCatalog();
+  });
+  writes = save.catch(() => {});
+  return save;
+}
+
+completion.addEventListener("click", () => run(completion, async () => {
+  const courseSlug = activeCourse;
+  const lessonSlug = activeLesson;
+  if (!courseSlug || !lessonSlug) return;
+  const completed = !courseProgress(courseSlug, lessonSlug)?.completed;
+  try {
+    await saveProgress(courseSlug, lessonSlug, completed);
+    if (courseSlug === activeCourse && lessonSlug === activeLesson) {
+      byId("progress-status").textContent = completed ? "Aula concluída." : "Conclusão removida.";
+    }
+  } catch {
+    byId("progress-status").textContent = "Não foi possível salvar a conclusão. Tente novamente.";
+  }
+}));
+
+function catalogCard(slug, title, owned) {
+  const card = document.createElement("article");
+  card.className = "pilot-course-card";
+  if (courseOffers.some(([id]) => id === slug && id !== "civic")) {
+    const cover = document.createElement("img");
+    cover.src = "/assets/" + slug + "-cover.webp";
+    cover.alt = "";
+    cover.loading = "lazy";
+    if (!owned) cover.className = "locked-cover";
+    card.append(cover);
+  }
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  const status = document.createElement("p");
+  status.textContent = owned ? "Liberado" : "Bloqueado";
+  let action;
+  if (owned) {
+    action = document.createElement("button");
+    action.type = "button";
+    action.textContent = savedProgress.some(row => row.course_slug === slug) ? "Continuar curso" : "Abrir curso";
+    action.addEventListener("click", async () => {
+      if (busy) return;
+      await run(action, () => checkAccess(slug));
+      byId("title").scrollIntoView({ block: "start" });
+    });
+  } else {
+    action = document.createElement("a");
+    action.href = publishedCourses.get(slug)?.sales_url ?? "https://" + slug + ".oficinaeficiente.com.br/";
+    action.textContent = "Comprar curso";
+  }
+  action.className = owned ? "primary" : "secondary";
+  card.append(heading, status, action);
+  return card;
+}
+
+function renderCatalog() {
+  const courses = new Map(courseOffers);
+  for (const [slug, course] of publishedCourses) courses.set(slug, course.title);
+  const catalog = [...courses];
+  byId("all-courses").replaceChildren(...catalog.map(([slug, title]) => catalogCard(slug, title, ownedCourses.has(slug))));
+  const mine = catalog.filter(([slug]) => ownedCourses.has(slug));
+  byId("owned-courses").replaceChildren(...mine.map(([slug, title]) => catalogCard(slug, title, true)));
+  byId("owned-empty").hidden = Boolean(mine.length);
+}
+
+async function checkAccess(requestedCourse) {
+  classroom.hidden = true;
+  activeLesson = undefined;
+  ++lessonRequest;
+  player.replaceChildren();
+  retryAccess.hidden = true;
+  message("Verificando o acesso aos cursos…");
+  try {
+    const [access, catalog] = await Promise.all([
+      readData("academia_entitlements", { select: "course_slug" }),
+      readData("academia_courses", { select: "slug,title,sales_url", published: "eq.true" }),
+    ]);
+    if (access.status === 401 || catalog.status === 401) {
+      resetSession("Sua sessão expirou. Entre novamente.");
       return;
     }
-    if (!response.ok) throw new Error("Access check failed");
-    const courses = await response.json();
-    if (!courses.some(course => course.course_slug === "palio")) {
-      message("Esta conta ainda não tem acesso ao curso do Palio.");
+    if (!access.ok || !catalog.ok) throw new Error("Access check failed");
+    publishedCourses = new Map((await catalog.json()).map(course => [course.slug, course]));
+    ownedCourses = new Set((await access.json()).map(row => row.course_slug).filter(slug => publishedCourses.has(slug)));
+    const courseSlug = requestedCourse ?? (ownedCourses.has(activeCourse) ? activeCourse : [...ownedCourses][0]);
+    byId("my-courses").hidden = false;
+    renderCatalog();
+    if (!ownedCourses.has(courseSlug)) {
+      byId("title").textContent = "Academia da Direção Hidráulica";
+      message(ownedCourses.size ? "Este curso ainda não está liberado para a sua conta." : "");
       return;
     }
+    activeCourse = courseSlug;
     const lessons = await readData("academia_lessons", {
-      select: "slug,title,body,safevideo_media_id", course_slug: "eq.palio",
+      select: "slug,title,body,safevideo_media_id", course_slug: "eq." + courseSlug,
       published: "eq.true", order: "position.asc,slug.asc",
     });
     if (lessons.status === 401) {
-      resetSession("Sua sessão expirou. Solicite um novo link para entrar.");
+      resetSession("Sua sessão expirou. Entre novamente.");
       return;
     }
     if (!lessons.ok) throw new Error("Lesson list request failed");
+    try {
+      await writes;
+      const progress = await readData("academia_progress", {
+        select: "course_slug,lesson_slug,completed,opened_at", order: "opened_at.desc,lesson_slug.asc",
+      });
+      if (progress.ok) savedProgress = await progress.json();
+    } catch {}
+    renderCatalog();
     openCourse(await lessons.json());
   } catch {
     retryAccess.hidden = false;
-    message("Você entrou na Academia. A consulta de acesso falhou. Tente verificar novamente nesta tela.");
+    message("Você entrou na Academia. Tente verificar o acesso novamente.");
   }
 }
+
+renderCatalog();
 
 function storeSession(data) {
   if (!data.access_token) throw new Error("Missing session");
