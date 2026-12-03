@@ -34,7 +34,9 @@ const courseDescriptions = {
   "corsa": "Reparo das variantes DHB de 22 mm da família Corsa, da identificação das peças ao teste da caixa.",
   "monza": "Reparo da caixa DHB do Monza Tubarão, com análise dos componentes, montagem e regulagem na bancada.",
   "peugeot": "Identificação e reparo da caixa JTEKT/Koyo do Peugeot 206, com o kit KR0199 e teste da caixa.",
-  "civic": "Reparo da caixa SHOWA do Civic 1992–1995, com cremalheira de 24 mm e kit KR0143."
+  "civic": "Reparo da caixa SHOWA do Civic 1992–1995, com cremalheira de 24 mm e kit KR0143.",
+  "escort": "Reparo da caixa de direção do Escort, com desmontagem, identificação de peças e montagem na bancada.",
+  "diagnostico": "Funcionamento da direção hidráulica, identificação dos componentes e diagnóstico de defeitos."
 };
 const retryAccess = byId("retry-access");
 const player = byId("player");
@@ -378,7 +380,8 @@ function catalogCard(slug, title, owned) {
   const expired = access && !access.active;
   const card = document.createElement("article");
   card.className = "pilot-course-card";
-  if (courseOffers.some(([id]) => id === slug)) {
+  const description = Object.hasOwn(courseDescriptions, slug) ? courseDescriptions[slug] : "";
+  if (description) {
     const cover = document.createElement("img");
     cover.src = "/assets/" + slug + "-cover.webp";
     cover.alt = "";
@@ -408,7 +411,6 @@ function catalogCard(slug, title, owned) {
   }
   action.className = owned ? "primary" : "secondary";
   card.append(heading);
-  const description = courseDescriptions[slug];
   if (description) {
     const summary = document.createElement("p");
     summary.textContent = description;
