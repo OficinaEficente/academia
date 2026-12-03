@@ -64,9 +64,9 @@ A compra pode começar pela página de vendas ou pelo botão no catálogo da Aca
 
 ## Hospedagem das aulas
 
-O painel permite escolher **Eduzz SafeVideo** ou **Cloudflare Stream** por aula. A prévia usa o Stream para aulas longas após a ativação da assinatura na conta Cloudflare. O Worker valida as permissões da aula no Supabase e gera um link temporário de reprodução para vídeos que exigem assinatura.
+O catálogo usa **Eduzz SafeVideo**. Aulas acima de 20 minutos são divididas em partes sequenciais abaixo do limite de incorporação da conta. Escolha um ponto de transição ou de pausa na fala, preserve o original, confira a duração dos arquivos e teste os players na prévia. Mantenha os textos e os materiais complementares na trilha. O mesmo vídeo de teste do Palio é reutilizado nas trilhas que o incluem, conforme o conteúdo original no Nutror.
 
-Para adicionar um vídeo, envie o arquivo original em **Cloudflare → Stream**, habilite **Require signed URLs**, autorize o domínio da prévia e copie o ID do vídeo. No painel da Academia, escolha **Cloudflare Stream** e cole o ID na aula. Confira a reprodução na prévia antes de publicar. O SafeVideo continua disponível para as aulas já incorporadas.
+O painel também aceita **Cloudflare Stream** para casos específicos. Nesse provedor, use **Require signed URLs**, autorize o domínio da prévia e informe o ID do vídeo. O Worker valida o acesso à aula no Supabase antes de gerar o link temporário.
 
 ## Validação do SafeVideo
 
@@ -87,7 +87,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 ## Situação da homologação
 
 - **Acesso** — login por senha, primeiro acesso por convite e recuperação de senha. A equipe pode convidar alunos pelo painel e conceder uma validade de 7, 30 ou 90 dias, um ano ou até uma data escolhida para compras externas e testes.
-- **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas aparecem no catálogo. A migração do Palio trouxe a trilha original em dois módulos. Cinco aulas foram publicadas e a aula de montagem ficou em rascunho até que haja mídia compatível com o limite de incorporação da conta SafeVideo.
+- **Meus cursos** — a prévia consulta as permissões reais do Supabase. As oito ofertas conhecidas têm capa e resumo. As trilhas migradas seguem a ordem do Nutror, com as partes numeradas para as aulas longas. O produto do Palio é o único vinculado à wBuy até aqui. Vincule os produtos restantes antes de validar a liberação automática para essas compras.
 - **Trilha e progresso** — o painel edita módulo, vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
 - **Validade** — a prévia mostra vencimento e opção de renovar no avulso. O pacote aguarda o cadastro de checkout.
 - **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O [webhook do Worker](WBUY.md) valida a notificação e consulta o pedido na API. O fluxo foi testado com respostas simuladas. Os Secrets estão ativos na prévia e os dois webhooks foram cadastrados na wBuy. Um pedido Pix real do Palio foi recebido pelo webhook após reenvio em 2 de dezembro de 2026. A wBuy registrou HTTP 200, o Supabase registrou o pedido como pendente e nenhuma concessão foi criada. A validação com pagamento aprovado permanece pendente. O primeiro acesso automático por e-mail e o resgate de compras pelo endereço verificado estão implementados. Restam o teste de entrega do e-mail no piloto e a reconciliação periódica.
