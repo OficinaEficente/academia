@@ -10,7 +10,7 @@ Catálogo, busca, filtros, favoritos e progresso demonstrativo local. Login, pag
 
 ## Roadmap
 
-O [roadmap de implementação](docs/ROADMAP.md) descreve o lançamento com nove cursos avulsos, checkout wBuy e vídeos no Eduzz SafeVideo usando o layout atual.
+O [roadmap de implementação](docs/ROADMAP.md) descreve o lançamento com dez cursos avulsos, checkout wBuy e vídeos no Eduzz SafeVideo usando o layout atual.
 
 ## Capas
 

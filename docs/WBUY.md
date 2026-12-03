@@ -26,7 +26,7 @@ A rota `/api/webhooks/wbuy` do Cloudflare Worker recebe os eventos wBuy. O Worke
 - A Academia só grava pedidos com produtos mapeados ou pedidos já registrados. O banco evita concessões duplicadas e mantém compras paralelas do mesmo curso.
 - Se o e-mail da compra ainda não tiver conta verificada, o pedido fica reservado. A Academia envia um convite do Supabase ao comprador e vincula a reserva quando ele confirma o e-mail e entra. Compradores com conta verificada recebem o acesso na conta existente. O botão **Criar minha senha** permite recuperar o primeiro acesso se o convite expirar ou não chegar.
 - Erros de consulta ou de gravação respondem 503 para que a wBuy reenvie o evento. Confira os logs de envio da loja se o webhook ficar indisponível. A wBuy pode desativá-lo após as tentativas previstas. O endpoint registra apenas o identificador do pedido e a etapa da falha ou revisão.
-- O pacote segue a mesma conciliação quando seu ID estiver mapeado aos nove cursos. A renovação depende de um novo pedido confirmado. A revisão de devolução parcial e a reconciliação periódica ainda precisam de fluxo operacional.
+- O pacote segue a mesma conciliação quando seu ID estiver mapeado aos dez cursos. A renovação depende de um novo pedido confirmado. A revisão de devolução parcial e a reconciliação periódica ainda precisam de fluxo operacional.
 
 ## Convites do painel
 
