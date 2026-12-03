@@ -64,7 +64,7 @@ A compra pode começar pela página de vendas ou pelo botão no catálogo da Aca
 
 ## Hospedagem das aulas
 
-O catálogo usa **Eduzz SafeVideo**. Aulas acima de 20 minutos são divididas em partes sequenciais abaixo do limite de incorporação da conta. Escolha um ponto de transição ou de pausa na fala, preserve o original, confira a duração dos arquivos e teste os players na prévia. Mantenha os textos e os materiais complementares na trilha. O mesmo vídeo de teste do Palio é reutilizado nas trilhas que o incluem, conforme o conteúdo original no Nutror.
+O catálogo usa **Eduzz SafeVideo**. Aulas acima de 20 minutos são divididas em partes sequenciais abaixo do limite de incorporação da conta. Escolha um ponto de transição ou de pausa na fala, preserve o original, confira a duração dos arquivos e teste os players na prévia. Mantenha os textos e os materiais complementares na trilha. O mesmo vídeo de teste de bancada do Palio integra nove das dez trilhas de lançamento. A S10/Blazer tem trilha própria.
 
 O painel também aceita **Cloudflare Stream** para casos específicos. Nesse provedor, use **Require signed URLs**, autorize o domínio da prévia e informe o ID do vídeo. O Worker valida o acesso à aula no Supabase antes de gerar o link temporário.
 
@@ -87,16 +87,17 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 ## Situação da homologação
 
 - **Acesso** — login por senha, primeiro acesso por convite e recuperação de senha. A equipe pode convidar alunos pelo painel e conceder uma validade de 7, 30 ou 90 dias, um ano ou até uma data escolhida para compras externas e testes.
-- **Meus cursos** — oito trilhas publicadas em homologação, com 60 aulas ou partes: Palio, Gol, Fiesta, S10/Blazer, Corsa, Monza, Peugeot e Civic. As oito ofertas têm capa e resumo. O produto do Palio é o único vinculado à wBuy nesta etapa. Vincule os produtos restantes antes de validar a liberação automática para essas compras.
-- **Escort** — a trilha tem oito aulas com players e está em rascunho. Falta o link de venda para publicar.
-- **Astra** — décimo curso planejado. A Oficina Eficiente está editando as aulas para que cada arquivo tenha menos de 20 minutos. O cadastro aguarda as mídias no Drive.
+- **Meus cursos** — oito trilhas publicadas em homologação, com 62 aulas ou partes: Palio, Gol, Fiesta, S10/Blazer, Corsa, Monza, Peugeot e Civic. As oito ofertas têm capa e resumo. O produto do Palio é o único vinculado à wBuy nesta etapa. Vincule os produtos restantes antes de validar a liberação automática para essas compras.
+- **Acesso administrativo** — a equipe pode abrir os dez cursos planejados em homologação, incluindo os rascunhos com vídeo, pelo papel de administrador.
+- **Escort** — a trilha tem nove aulas com players, incluindo o teste do Palio, e está em rascunho. Falta o link de venda para publicar.
+- **Astra** — a trilha tem sete aulas próprias e o teste do Palio. Os sete arquivos do Drive foram conferidos abaixo de 20 minutos e enviados ao SafeVideo. Falta o link de venda para publicar.
 - **Trilha e progresso** — o painel edita módulo, vídeo, texto e downloads por aula. A prévia salva a última aula aberta e a conclusão manual por aluno no Supabase. O progresso indica a aula, sem registrar o minuto do vídeo.
 - **Validade** — a prévia mostra vencimento e opção de renovar no avulso. O pacote aguarda o cadastro de checkout.
 - **Compra** — conciliação, validade anual e revogação de pedidos estão implementadas e testadas no Supabase com pedidos simulados. O produto Palio está pré-mapeado. O [webhook do Worker](WBUY.md) valida a notificação e consulta o pedido na API. O fluxo foi testado com respostas simuladas. Os Secrets estão ativos na prévia e os dois webhooks foram cadastrados na wBuy. Um pedido Pix real do Palio foi recebido pelo webhook após reenvio em 2 de dezembro de 2026. A wBuy registrou HTTP 200, o Supabase registrou o pedido como pendente e nenhuma concessão foi criada. A validação com pagamento aprovado permanece pendente. O primeiro acesso automático por e-mail e o resgate de compras pelo endereço verificado estão implementados. Restam o teste de entrega do e-mail no piloto e a reconciliação periódica.
 
 ## Decisões em aberto
 
-- **Catálogo inicial** — receber os arquivos do Astra, confirmar os links de venda do Escort e do Astra e vincular os produtos da wBuy aos cursos e ao pacote.
+- **Catálogo inicial** — confirmar os links de venda do Escort e do Astra e vincular os produtos da wBuy aos cursos e ao pacote.
 - **Compras anteriores** — decidir se os compradores da Eduzz entram na Academia e em quais condições. Se houver migração, importar apenas permissões verificadas, com origem registrada e tratamento de duplicidades e divergências de identidade.
 - **Operação** — definir domínio, duração do acesso, fluxo de suporte, retenção de registros e regras de estorno quando a integração expuser informações parciais.
 
