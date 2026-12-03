@@ -103,7 +103,6 @@ function show(step) {
   passwordForm.hidden = step !== "password";
   inviteForm.hidden = step !== "invite";
   session.hidden = step !== "session";
-  if (step === "session") void updateStaffLink();
 }
 
 function auth(path, data, { method = "POST", authenticated = false } = {}) {
@@ -183,15 +182,12 @@ async function requestLink() {
   return response;
 }
 
-async function updateStaffLink() {
-  const current = token;
+async function hasStaffAccess() {
   try {
     const response = await readData("academia_staff", { select: "user_id", limit: "1" });
-    if (!response.ok) return;
-    const staff = await response.json();
-    if (current === token) byId("admin-link").hidden = !staff.length;
+    return response.ok && (await response.json()).length > 0;
   } catch {
-    if (current === token) byId("admin-link").hidden = true;
+    return false;
   }
 }
 
@@ -240,9 +236,12 @@ function openLesson(lesson, selected) {
   const courseSlug = activeCourse;
   byId("progress-status").textContent = "";
   renderProgress();
-  void saveProgress(courseSlug, lesson.slug).catch(() => {
-    if (request === lessonRequest) byId("progress-status").textContent = "Não foi possível salvar a última aula aberta.";
-  });
+  completion.hidden = Boolean(courseAccess.get(courseSlug)?.staffPreview);
+  if (!completion.hidden) {
+    void saveProgress(courseSlug, lesson.slug).catch(() => {
+      if (request === lessonRequest) byId("progress-status").textContent = "Não foi possível salvar a última aula aberta.";
+    });
+  }
   lessonTitle.textContent = lesson.title;
   lessonText.textContent = lesson.body;
   lessonText.hidden = !lesson.body.trim();
@@ -364,7 +363,7 @@ function saveProgress(courseSlug, lessonSlug, completed) {
 completion.addEventListener("click", () => run(completion, async () => {
   const courseSlug = activeCourse;
   const lessonSlug = activeLesson;
-  if (!courseSlug || !lessonSlug) return;
+  if (!courseSlug || !lessonSlug || courseAccess.get(courseSlug)?.staffPreview) return;
   const completed = !courseProgress(courseSlug, lessonSlug)?.completed;
   try {
     await saveProgress(courseSlug, lessonSlug, completed);
@@ -394,7 +393,8 @@ function catalogCard(slug, title, owned) {
   const heading = document.createElement("h3");
   heading.textContent = title;
   const status = document.createElement("p");
-  status.textContent = owned ? "Liberado até " + displayDate.format(new Date(access.expires_at))
+  status.textContent = access?.staffPreview ? "Acesso de administrador"
+    : owned ? "Liberado até " + displayDate.format(new Date(access.expires_at))
     : expired ? "Acesso vencido" : comingSoon ? "Em breve" : "Curso avulso · R$ 89";
   let action;
   if (owned) {
@@ -465,17 +465,30 @@ async function checkAccess(requestedCourse) {
       reconciliationFailed = !claim?.ok && claim?.status !== 403;
       if (!reconciliationFailed) claimedSession = token;
     }
+    const currentToken = token;
+    const staff = await hasStaffAccess();
+    if (currentToken !== token) return;
+    byId("admin-link").hidden = !staff;
     const [access, catalog] = await Promise.all([
       readData("academia_my_course_access", { select: "course_slug,active,expires_at" }),
-      readData("academia_courses", { select: "slug,title,sales_url", published: "eq.true" }),
+      readData("academia_courses", { select: "slug,title,sales_url,published", ...(!staff && { published: "eq.true" }) }),
     ]);
+    if (currentToken !== token) return;
     if (access.status === 401 || catalog.status === 401) {
       resetSession("Sua sessão expirou. Entre novamente.");
       return;
     }
     if (!access.ok || !catalog.ok) throw new Error("Access check failed");
-    publishedCourses = new Map((await catalog.json()).map(course => [course.slug, course]));
+    const courses = (await catalog.json()).filter(course => course.slug !== "diagnostico");
+    publishedCourses = new Map(courses.map(course => [course.slug, course]));
     courseAccess = new Map((await access.json()).filter(row => publishedCourses.has(row.course_slug)).map(row => [row.course_slug, row]));
+    if (staff) {
+      for (const course of courses) {
+        if (!courseAccess.get(course.slug)?.active) {
+          courseAccess.set(course.slug, { course_slug: course.slug, active: true, staffPreview: true });
+        }
+      }
+    }
     ownedCourses = new Set([...courseAccess.values()].filter(row => row.active).map(row => row.course_slug));
     const courseSlug = requestedCourse ?? (ownedCourses.has(activeCourse) ? activeCourse : [...ownedCourses][0]);
     byId("my-courses").hidden = false;
@@ -490,10 +503,13 @@ async function checkAccess(requestedCourse) {
       return;
     }
     activeCourse = courseSlug;
+    const staffPreview = courseAccess.get(courseSlug)?.staffPreview;
     const lessons = await readData("academia_lessons", {
       select: "slug,title,body,safevideo_media_id,cloudflare_stream_uid,module_title", course_slug: "eq." + courseSlug,
-      published: "eq.true", order: "position.asc,slug.asc",
+      ...(staffPreview ? { or: "(safevideo_media_id.not.is.null,cloudflare_stream_uid.not.is.null)" } : { published: "eq.true" }),
+      order: "position.asc,slug.asc",
     });
+    if (currentToken !== token) return;
     if (lessons.status === 401) {
       resetSession("Sua sessão expirou. Entre novamente.");
       return;
@@ -506,9 +522,11 @@ async function checkAccess(requestedCourse) {
       });
       if (progress.ok) savedProgress = await progress.json();
     } catch {}
+    const courseLessons = await lessons.json();
+    if (currentToken !== token) return;
     renderCatalog();
-    openCourse(await lessons.json());
-    monitorExpiration(courseSlug);
+    openCourse(courseLessons);
+    if (!staffPreview) monitorExpiration(courseSlug);
   } catch {
     retryAccess.hidden = false;
     message("Você entrou na Academia. Tente verificar o acesso novamente.");
