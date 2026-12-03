@@ -26,6 +26,16 @@ const displayDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Pa
 let writes = Promise.resolve();
 const completion = byId("complete-lesson");
 const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"]];
+const courseDescriptions = {
+  "palio": "Reparo da caixa de direção hidráulica da família Fiat Palio, da desmontagem ao teste de bancada.",
+  "gol": "Reparo da caixa KOYO/JTEKT. Remoção no carro, desmontagem na bancada, montagem e reinstalação.",
+  "fiesta": "Reparo da caixa Visteon do Fiesta, com identificação das peças, montagem, teste e colocação dos braços axiais.",
+  "s10": "Reparo e regulagem da caixa de direção hidráulica de setor e sem-fim da Chevrolet S10.",
+  "corsa": "Reparo das variantes DHB de 22 mm da família Corsa, da identificação das peças ao teste da caixa.",
+  "monza": "Reparo da caixa DHB do Monza Tubarão, com análise dos componentes, montagem e regulagem na bancada.",
+  "peugeot": "Identificação e reparo da caixa JTEKT/Koyo do Peugeot 206, com o kit KR0199 e teste da caixa.",
+  "civic": "Reparo da caixa SHOWA do Civic 1992–1995, com cremalheira de 24 mm e kit KR0143."
+};
 const retryAccess = byId("retry-access");
 const player = byId("player");
 const verifierKey = "academia.pilot.pkce";
@@ -368,7 +378,7 @@ function catalogCard(slug, title, owned) {
   const expired = access && !access.active;
   const card = document.createElement("article");
   card.className = "pilot-course-card";
-  if (courseOffers.some(([id]) => id === slug && id !== "civic")) {
+  if (courseOffers.some(([id]) => id === slug)) {
     const cover = document.createElement("img");
     cover.src = "/assets/" + slug + "-cover.webp";
     cover.alt = "";
@@ -397,7 +407,14 @@ function catalogCard(slug, title, owned) {
     action.textContent = expired ? "Renovar acesso" : "Comprar curso";
   }
   action.className = owned ? "primary" : "secondary";
-  card.append(heading, status, action);
+  card.append(heading);
+  const description = courseDescriptions[slug];
+  if (description) {
+    const summary = document.createElement("p");
+    summary.textContent = description;
+    card.append(summary);
+  }
+  card.append(status, action);
   return card;
 }
 
