@@ -40,6 +40,20 @@ async function getPlayer(env, mediaId) {
   return url.href;
 }
 
+const streamHost = /^customer-[a-z0-9-]+\.cloudflarestream\.com$/;
+const streamUid = /^[a-f0-9]{32}$/i;
+
+async function getStreamPlayer(env, uid) {
+  if (!env.STREAM || !streamUid.test(uid)) return null;
+  const video = env.STREAM.video(uid);
+  const details = await video.details();
+  if (details.requireSignedURLs !== true || details.readyToStream !== true) return null;
+  const playback = new URL(details.hlsPlaybackUrl);
+  if (playback.protocol !== "https:" || playback.port || !streamHost.test(playback.hostname)) return null;
+  const token = await video.generateToken();
+  return new URL("/" + encodeURIComponent(token) + "/iframe", playback.origin).href;
+}
+
 async function handleApi(request, env, pathname) {
   if (pathname === "/api/first-access") return handleFirstAccess(request, env, json);
   if (pathname === "/api/webhooks/wbuy") return handleWbuyWebhook(request, env, json);
@@ -74,11 +88,15 @@ async function handleApi(request, env, pathname) {
 
     const [, course, lesson] = route;
     const rows = await getRows(env, token, "academia_lessons", {
-      select: "safevideo_media_id", course_slug: `eq.${course}`, slug: `eq.${lesson}`, limit: "1",
+      select: "safevideo_media_id,cloudflare_stream_uid", course_slug: `eq.${course}`, slug: `eq.${lesson}`, limit: "1",
     });
     if (!rows) return json({ error: "Entre na sua conta." }, 401);
     if (!rows.length) return json({ error: "Aula indisponível para esta conta." }, 404);
-    const mediaId = rows[0].safevideo_media_id;
+    const { safevideo_media_id: mediaId, cloudflare_stream_uid: streamId } = rows[0];
+    if (streamId) {
+      const playerUrl = await getStreamPlayer(env, streamId);
+      return playerUrl ? json({ playerUrl }) : json({ error: "Vídeo do Cloudflare Stream indisponível." }, 503);
+    }
     const pilotEmbed = course === "palio" && lesson === "primeira-aula" &&
       typeof mediaId === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId);
     const playerUrl = pilotEmbed

@@ -239,18 +239,47 @@ function openLesson(lesson, selected) {
     button.setAttribute("aria-pressed", String(button === selected));
   }
   player.replaceChildren();
-  const mediaId = lesson.safevideo_media_id;
-  if (typeof mediaId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mediaId)) {
-    player.hidden = true;
-    return;
+  player.hidden = true;
+  if (lesson.cloudflare_stream_uid) {
+    void openStreamLesson(lesson, courseSlug, request);
+  } else if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(lesson.safevideo_media_id ?? "")) {
+    showPlayer("https://player.safevideo.com/" + lesson.safevideo_media_id, lesson.title);
   }
-  player.hidden = false;
+}
+
+function showPlayer(url, title) {
   const iframe = document.createElement("iframe");
-  iframe.src = "https://player.safevideo.com/" + mediaId;
-  iframe.title = lesson.title;
+  iframe.src = url;
+  iframe.title = title;
+  iframe.allow = "autoplay; encrypted-media; picture-in-picture";
   iframe.allowFullscreen = true;
   iframe.referrerPolicy = "origin";
   player.replaceChildren(iframe);
+  player.hidden = false;
+}
+
+async function openStreamLesson(lesson, courseSlug, request) {
+  try {
+    const path = "/api/courses/" + courseSlug + "/lessons/" + lesson.slug + "/player";
+    const response = await fetch(path, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+    if (request !== lessonRequest) return;
+    if (response.status === 401) {
+      resetSession("Sua sessão expirou. Entre novamente.");
+      return;
+    }
+    if (!response.ok) throw new Error("Stream player unavailable");
+    const { playerUrl } = await response.json();
+    if (request !== lessonRequest) return;
+    const url = new URL(playerUrl);
+    if (url.protocol !== "https:" || url.port || !/^customer-[a-z0-9-]+\.cloudflarestream\.com$/.test(url.hostname)) {
+      throw new Error("Unexpected Stream player origin");
+    }
+    showPlayer(url.href, lesson.title);
+  } catch {
+    if (request !== lessonRequest) return;
+    player.textContent = "O vídeo está indisponível. Selecione a aula novamente para tentar.";
+    player.hidden = false;
+  }
 }
 
 function openCourse(lessons) {
@@ -438,7 +467,7 @@ async function checkAccess(requestedCourse) {
     }
     activeCourse = courseSlug;
     const lessons = await readData("academia_lessons", {
-      select: "slug,title,body,safevideo_media_id,module_title", course_slug: "eq." + courseSlug,
+      select: "slug,title,body,safevideo_media_id,cloudflare_stream_uid,module_title", course_slug: "eq." + courseSlug,
       published: "eq.true", order: "position.asc,slug.asc",
     });
     if (lessons.status === 401) {

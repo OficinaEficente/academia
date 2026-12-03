@@ -13,6 +13,7 @@
     ]
   },
   "previews": {
+    "stream": { "binding": "STREAM" },
     "observability": {
       "enabled": true,
       "logs": {

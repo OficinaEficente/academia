@@ -11,6 +11,9 @@ const inviteExpiry = byId("invite-expires-on");
 const status = byId("editor-status");
 const feedback = byId("editor-feedback");
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const videoProvider = byId("lesson-video-provider");
+const videoInput = byId("lesson-video");
+const streamPattern = /^[a-f0-9]{32}$/i;
 const mediaPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let config;
 let token;
@@ -55,6 +58,22 @@ function mediaId(value) {
   const id = parsed.pathname.slice(1).replace(/\/$/, "");
   return parsed.origin === "https://player.safevideo.com" && mediaPattern.test(id) ? id : null;
 }
+
+function streamId(value) {
+  if (streamPattern.test(value)) return value.toLowerCase();
+  let parsed;
+  try { parsed = new URL(value); } catch { return null; }
+  if (parsed.protocol !== "https:" || parsed.port || !/^customer-[a-z0-9-]+\.cloudflarestream\.com$/.test(parsed.hostname)) return null;
+  return /^\/([a-f0-9]{32})\/(?:watch|iframe)\/?$/i.exec(parsed.pathname)?.[1].toLowerCase() ?? null;
+}
+
+function updateVideoPlaceholder() {
+  videoInput.placeholder = videoProvider.value === "cloudflare"
+    ? "Cole o ID do vídeo ou o link do player do Stream"
+    : "Cole o link do player ou o ID do SafeVideo";
+}
+
+videoProvider.addEventListener("change", updateVideoPlaceholder);
 
 function lessonFilters() {
   return { course_slug: "eq." + course.value, lesson_slug: "eq." + lesson.value };
@@ -105,7 +124,9 @@ async function showLesson() {
   byId("lesson-slug").value = entry?.slug ?? "";
   byId("lesson-slug").readOnly = Boolean(entry);
   byId("lesson-position").value = entry?.position ?? (lessons.length ? lessons.at(-1).position + 1 : 0);
-  byId("lesson-video").value = entry?.safevideo_media_id ?? "";
+  videoProvider.value = entry?.cloudflare_stream_uid ? "cloudflare" : "safevideo";
+  videoInput.value = entry?.cloudflare_stream_uid ?? entry?.safevideo_media_id ?? "";
+  updateVideoPlaceholder();
   byId("lesson-body").value = entry?.body ?? "";
   byId("lesson-published").checked = entry?.published ?? false;
   byId("editing-title").textContent = entry?.title ?? "Nova aula";
@@ -117,7 +138,7 @@ async function showLesson() {
 
 async function loadLessons(selected = "") {
   lessons = await data("academia_lessons", { filters: {
-    select: "slug,title,body,position,safevideo_media_id,published,module_title",
+    select: "slug,title,body,position,safevideo_media_id,cloudflare_stream_uid,published,module_title",
     course_slug: "eq." + course.value,
     order: "position.asc,slug.asc",
   } });
@@ -194,12 +215,14 @@ form.addEventListener("submit", event => {
   perform(async () => {
     const title = byId("lesson-title").value.trim();
     const slug = byId("lesson-slug").value.trim();
-    const video = byId("lesson-video").value.trim();
-    const id = mediaId(video);
+    const video = videoInput.value.trim();
+    const cloudflare = videoProvider.value === "cloudflare";
+    const id = cloudflare ? streamId(video) : mediaId(video);
     if (!title || !slugPattern.test(slug)) throw new Error("Informe o título e um identificador com letras minúsculas, números e hífens.");
-    if (video && !id) throw new Error("Informe um ID ou link válido do player SafeVideo.");
+    if (video && !id) throw new Error(cloudflare ? "Informe um ID ou link válido do Cloudflare Stream." : "Informe um ID ou link válido do player SafeVideo.");
     const body = {
-      title, safevideo_media_id: id, body: byId("lesson-body").value,
+      title, safevideo_media_id: cloudflare ? null : id,
+      cloudflare_stream_uid: cloudflare ? id : null, body: byId("lesson-body").value,
       module_title: byId("lesson-module").value.trim() || null,
       position: Number(byId("lesson-position").value), published: byId("lesson-published").checked,
     };

@@ -62,6 +62,12 @@ A compra pode começar pela página de vendas ou pelo botão no catálogo da Aca
 4. Atualizar pedido, itens e permissões em uma transação idempotente. Liberar todos os cursos correspondentes aos itens pagos e mapeados do pedido, com validade anual por concessão. Itens sem mapeamento ficam registrados para atendimento. Eventos duplicados e atrasados precisam convergir para o estado atual confirmado, sem reativar uma permissão com uma notificação antiga. Pedidos pendentes continuam bloqueados. Confirmar os estados efetivos de pagamento, cancelamento, estorno, estorno parcial e contestação com o gateway da loja.
 5. Quando a wBuy permitir configurar o retorno, direcionar o comprador à Academia para consultar o pedido. Para compras confirmadas, enviar o link de primeiro acesso ao e-mail da compra quando necessário. Se o pedido ainda estiver pendente, mostrar **Aguardando confirmação do pagamento** ao comprador identificado. Rodar reconciliação periódica e alertar quando eventos falharem repetidamente. A wBuy documenta que pode desativar um webhook após falhas consecutivas.
 
+## Hospedagem das aulas
+
+O painel permite escolher **Eduzz SafeVideo** ou **Cloudflare Stream** por aula. A prévia usa o Stream para aulas longas após a ativação da assinatura na conta Cloudflare. O Worker valida as permissões da aula no Supabase e gera um link temporário de reprodução para vídeos que exigem assinatura.
+
+Para adicionar um vídeo, envie o arquivo original em **Cloudflare → Stream**, habilite **Require signed URLs**, autorize o domínio da prévia e copie o ID do vídeo. No painel da Academia, escolha **Cloudflare Stream** e cole o ID na aula. Confira a reprodução na prévia antes de publicar. O SafeVideo continua disponível para as aulas já incorporadas.
+
 ## Validação do SafeVideo
 
 Testar uma aula em domínio próprio da Academia. Confirmar com a Eduzz e no painel da conta se o plano aceita incorporação externa, restrição de domínios e credenciais temporárias ou outra forma de vincular a reprodução à sessão do aluno. A documentação pública descreve incorporação e erros de domínio, mas a proteção por aluno em portal externo precisa ser comprovada.
