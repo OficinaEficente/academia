@@ -25,7 +25,7 @@ let expiryTimer;
 const displayDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
 let writes = Promise.resolve();
 const completion = byId("complete-lesson");
-const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"]];
+const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"],["astra","Chevrolet Astra 2011"]];
 const courseDescriptions = {
   "palio": "Reparo da caixa de direção hidráulica da família Fiat Palio, da desmontagem ao teste de bancada.",
   "gol": "Reparo da caixa KOYO/JTEKT. Remoção no carro, desmontagem na bancada, montagem e reinstalação.",
@@ -35,6 +35,7 @@ const courseDescriptions = {
   "monza": "Reparo da caixa DHB do Monza Tubarão, com análise dos componentes, montagem e regulagem na bancada.",
   "peugeot": "Identificação e reparo da caixa JTEKT/Koyo do Peugeot 206, com o kit KR0199 e teste da caixa.",
   "civic": "Reparo da caixa SHOWA do Civic 1992–1995, com cremalheira de 24 mm e kit KR0143.",
+  "astra": "Curso de direção hidráulica do Chevrolet Astra 2011.",
   "escort": "Reparo da caixa de direção do Escort, com desmontagem, identificação de peças e montagem na bancada.",
   "diagnostico": "Funcionamento da direção hidráulica, identificação dos componentes e diagnóstico de defeitos."
 };
@@ -378,6 +379,7 @@ completion.addEventListener("click", () => run(completion, async () => {
 function catalogCard(slug, title, owned) {
   const access = courseAccess.get(slug);
   const expired = access && !access.active;
+  const comingSoon = slug === "astra" && !publishedCourses.has(slug);
   const card = document.createElement("article");
   card.className = "pilot-course-card";
   const description = Object.hasOwn(courseDescriptions, slug) ? courseDescriptions[slug] : "";
@@ -393,7 +395,7 @@ function catalogCard(slug, title, owned) {
   heading.textContent = title;
   const status = document.createElement("p");
   status.textContent = owned ? "Liberado até " + displayDate.format(new Date(access.expires_at))
-    : expired ? "Acesso vencido" : "Curso avulso · R$ 89";
+    : expired ? "Acesso vencido" : comingSoon ? "Em breve" : "Curso avulso · R$ 89";
   let action;
   if (owned) {
     action = document.createElement("button");
@@ -404,19 +406,22 @@ function catalogCard(slug, title, owned) {
       await run(action, () => checkAccess(slug));
       byId("title").scrollIntoView({ block: "start" });
     });
-  } else {
+  } else if (!comingSoon) {
     action = document.createElement("a");
     action.href = publishedCourses.get(slug)?.sales_url ?? "https://" + (slug === "s10" ? "caixas10" : slug) + ".oficinaeficiente.com.br/";
     action.textContent = expired ? "Renovar acesso" : "Comprar curso";
   }
-  action.className = owned ? "primary" : "secondary";
   card.append(heading);
   if (description) {
     const summary = document.createElement("p");
     summary.textContent = description;
     card.append(summary);
   }
-  card.append(status, action);
+  card.append(status);
+  if (action) {
+    action.className = owned ? "primary" : "secondary";
+    card.append(action);
+  }
   return card;
 }
 
