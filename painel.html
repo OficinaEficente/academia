@@ -39,7 +39,7 @@
     [hidden] { display:none!important }
     @media (max-width:730px) { .workspace { grid-template-columns:1fr } }
   </style>
-  <script type="module" src="/painel.js?v=4"></script>
+  <script type="module" src="/painel.js?v=5"></script>
 </head>
 <body>
   <header><a class="brand" href="/piloto.html"><span class="mark">AD</span><b>ACADEMIA DA DIREÇÃO HIDRÁULICA</b></a></header>
@@ -117,6 +117,7 @@
                 <label class="field" for="lesson-position">Ordem na trilha <input id="lesson-position" type="number" min="0" max="100000" step="1" required></label>
               </div>
               <label class="field" for="lesson-video">Vídeo SafeVideo <input id="lesson-video" maxlength="240" placeholder="Cole o link do player ou o ID"></label>
+              <label class="field" for="lesson-module">Módulo <input id="lesson-module" maxlength="160"></label>
               <label class="field" for="lesson-body">Texto da aula <textarea id="lesson-body" maxlength="30000"></textarea></label>
               <label class="publish"><input id="lesson-published" type="checkbox"> Aula publicada</label>
               <div><button class="primary" type="submit">Salvar aula</button></div>

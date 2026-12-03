@@ -234,7 +234,7 @@ function openLesson(lesson, selected) {
   lessonText.textContent = lesson.body;
   lessonText.hidden = !lesson.body.trim();
   void showMaterials(lesson, request, courseSlug);
-  for (const button of trail.children) {
+  for (const button of trail.querySelectorAll("button[data-slug]")) {
     button.classList.toggle("current", button === selected);
     button.setAttribute("aria-pressed", String(button === selected));
   }
@@ -257,15 +257,26 @@ function openCourse(lessons) {
   byId("title").textContent = activeCourse === "palio" ? "Curso de Direção Hidráulica do Palio" : publishedCourses.get(activeCourse).title;
   message(lessons.length ? "" : "As aulas deste curso ainda não foram publicadas.");
   if (!lessons.length) return;
+  const items = document.createDocumentFragment();
+  let currentModule;
   const buttons = lessons.map(lesson => {
+    if (lesson.module_title !== currentModule) {
+      currentModule = lesson.module_title;
+      if (currentModule) {
+        const heading = document.createElement("h4");
+        heading.textContent = currentModule;
+        items.append(heading);
+      }
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.slug = lesson.slug;
     button.textContent = lesson.title;
     button.addEventListener("click", () => openLesson(lesson, button));
+    items.append(button);
     return button;
   });
-  trail.replaceChildren(...buttons);
+  trail.replaceChildren(items);
   classroom.hidden = false;
   const last = savedProgress.find(item => item.course_slug === activeCourse);
   const index = Math.max(0, lessons.findIndex(lesson => lesson.slug === last?.lesson_slug));
@@ -280,7 +291,7 @@ function renderProgress() {
   const completed = Boolean(courseProgress(activeCourse, activeLesson)?.completed);
   completion.textContent = completed ? "Desmarcar conclusão" : "Marcar como concluída";
   completion.setAttribute("aria-pressed", String(completed));
-  for (const button of trail.children) {
+  for (const button of trail.querySelectorAll("button[data-slug]")) {
     button.classList.toggle("completed", Boolean(courseProgress(activeCourse, button.dataset.slug)?.completed));
   }
 }
@@ -427,7 +438,7 @@ async function checkAccess(requestedCourse) {
     }
     activeCourse = courseSlug;
     const lessons = await readData("academia_lessons", {
-      select: "slug,title,body,safevideo_media_id", course_slug: "eq." + courseSlug,
+      select: "slug,title,body,safevideo_media_id,module_title", course_slug: "eq." + courseSlug,
       published: "eq.true", order: "position.asc,slug.asc",
     });
     if (lessons.status === 401) {

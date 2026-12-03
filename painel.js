@@ -101,6 +101,7 @@ async function updateMaterials() {
 async function showLesson() {
   const entry = lessons.find(item => item.slug === lesson.value);
   byId("lesson-title").value = entry?.title ?? "";
+  byId("lesson-module").value = entry?.module_title ?? "";
   byId("lesson-slug").value = entry?.slug ?? "";
   byId("lesson-slug").readOnly = Boolean(entry);
   byId("lesson-position").value = entry?.position ?? (lessons.length ? lessons.at(-1).position + 1 : 0);
@@ -116,7 +117,7 @@ async function showLesson() {
 
 async function loadLessons(selected = "") {
   lessons = await data("academia_lessons", { filters: {
-    select: "slug,title,body,position,safevideo_media_id,published",
+    select: "slug,title,body,position,safevideo_media_id,published,module_title",
     course_slug: "eq." + course.value,
     order: "position.asc,slug.asc",
   } });
@@ -199,6 +200,7 @@ form.addEventListener("submit", event => {
     if (video && !id) throw new Error("Informe um ID ou link válido do player SafeVideo.");
     const body = {
       title, safevideo_media_id: id, body: byId("lesson-body").value,
+      module_title: byId("lesson-module").value.trim() || null,
       position: Number(byId("lesson-position").value), published: byId("lesson-published").checked,
     };
     if (lesson.value) {
