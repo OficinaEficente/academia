@@ -494,7 +494,7 @@ async function checkAccess(requestedCourse) {
     byId("my-courses").hidden = false;
     renderCatalog();
     if (!ownedCourses.has(courseSlug)) {
-      byId("title").textContent = "Academia da Direção Hidráulica";
+      byId("title").textContent = "Academia Oficina Eficiente";
       const expired = requestedCourse && courseAccess.get(requestedCourse)?.active === false;
       retryAccess.hidden = !reconciliationFailed;
       message(reconciliationFailed ? "Não foi possível verificar compras ou convites agora. Tente novamente."
@@ -557,7 +557,7 @@ function showPasswordStep(purpose) {
 }
 
 async function showAccount() {
-  byId("title").textContent = "Academia da Direção Hidráulica";
+  byId("title").textContent = "Academia Oficina Eficiente";
   show("session");
   await checkAccess();
 }
