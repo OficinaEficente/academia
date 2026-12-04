@@ -10,6 +10,8 @@
       "/",
       "/index.html",
       "/api/*",
+      "/oferta-pack",
+      "/oferta-pack/",
       "/piloto.html",
       "/piloto.js"
     ]
@@ -34,12 +36,6 @@
     }
   },
   "keep_vars": true,
-  "routes": [
-    {
-      "pattern": "academia.oficinaeficiente.com.br",
-      "custom_domain": true
-    }
-  ],
   "vars": {
     "WBUY_LID": "41410",
     "ACADEMIA_INVITE_URL": "https://academia.oficinaeficiente.com.br/piloto.html",

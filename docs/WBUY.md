@@ -40,3 +40,25 @@ Os convites reutilizam o SMTP do Supabase e a URL da Academia em `ACADEMIA_INVIT
 - [Consulta de pedidos](https://docapi.wbuy.com.br/pedidos/#consultar-pedidos)
 - [Notificações wBuy](https://docapi.wbuy.com.br/webhooks/)
 - [Secrets de uma prévia do Cloudflare Workers](https://developers.cloudflare.com/workers/previews/configuration/#secrets)
+
+
+## Oferta do pacote depois da captura
+
+Configure o redirecionamento de sucesso em cada formulário AtendeIA para o endereço da respectiva linha. A página usa apenas o código do curso na URL.
+
+| Formulário | Redirecionamento |
+| --- | --- |
+| Palio | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=palio` |
+| Gol | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=gol` |
+| Fiesta | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=fiesta` |
+| S10 | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=s10` |
+| Corsa | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=corsa` |
+| Monza | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=monza` |
+| Peugeot | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=peugeot` |
+| Civic | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=civic` |
+| Escort | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=escort` |
+| Astra | `https://academia.oficinaeficiente.com.br/oferta-pack?curso=astra` |
+
+O pacote de R$ 497 usa o produto `Curso0012`. O botão **Quero o curso avulso** usa o produto cadastrado para o curso de origem. As URLs atuais são as páginas de produto confirmadas na wBuy. Troque-as por URLs de checkout direto quando a loja disponibilizar links reutilizáveis para os produtos cadastrados. Confirme o item e o preço sem concluir um pagamento de teste.
+
+As entradas diretas para o pacote e para o curso de Diagnóstico (`Curso0013`) podem apontar à página de seus respectivos produtos, sem redirecionar ao funil de oferta do pacote.

@@ -1,0 +1,55 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c1015;
+  --panel: #161c24;
+  --ink: #f6f4ef;
+  --muted: #bac2cc;
+  --gold: #f0bd43;
+  --line: #343c48;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+[hidden] { display: none !important; }
+.offer-header { width: min(1110px, 92%); margin: auto; padding: 1rem 0; }
+.offer {
+  width: min(1110px, 92%);
+  margin: clamp(1rem, 5vw, 4.5rem) auto 4rem;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+}
+.offer-kicker { color: var(--gold); font-weight: 700; font-size: .88rem; }
+h1 { margin: .65rem 0 1.1rem; font-size: clamp(2.2rem, 5.3vw, 4.25rem); line-height: 1.04; letter-spacing: -.035em; }
+.offer-summary { color: var(--muted); font-size: 1.1rem; line-height: 1.6; max-width: 34rem; }
+.offer-courses {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem 1rem;
+  padding: 0;
+  margin: 1.5rem 0 0;
+}
+.offer-courses li { display: flex; align-items: baseline; gap: .55rem; line-height: 1.35; }
+.offer-courses li::before { content: '✓'; color: var(--gold); }
+.offer-options { overflow: hidden; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.offer-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.offer-photos img { display: block; width: 100%; height: auto; aspect-ratio: 1.15; object-fit: cover; }
+.offer-pricing { padding: clamp(1rem, 3vw, 1.8rem); }
+.offer-pricing h2 { margin: 0; font-size: 1.15rem; }
+.offer-price { font-size: clamp(2.3rem, 5vw, 3.3rem); font-weight: 800; letter-spacing: -.05em; margin: .35rem 0; }
+.offer-savings { margin: 0 0 1.2rem; color: var(--muted); line-height: 1.4; }
+.offer-button { display: block; text-align: center; padding: .9rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; }
+.offer-primary { background: var(--gold); color: #17110a; }
+.offer-primary:hover { background: #ffcf62; }
+.offer-secondary { border: 1px solid var(--line); color: var(--ink); }
+.offer-secondary:hover { border-color: var(--gold); }
+.offer-single { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.offer-single p { margin: 0 0 .75rem; line-height: 1.45; }
+.offer-single label { display: grid; gap: .45rem; }
+.offer-single select { color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .65rem; font: inherit; }
+.offer-single label + .offer-button { margin-top: .65rem; }
+a:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 740px) {
+  .offer { grid-template-columns: 1fr; }
+}

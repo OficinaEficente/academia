@@ -130,6 +130,10 @@ export default {
       url.pathname = "/piloto.html";
       return Response.redirect(url.href, 302);
     }
+    if (pathname === "/oferta-pack" || pathname === "/oferta-pack/") {
+      const offerAsset = new URL("/oferta-pack.html", request.url);
+      return env.ASSETS.fetch(new Request(offerAsset, request));
+    }
     if (pathname.startsWith("/api/")) return handleApi(request, env, pathname);
     if (pathname === "/piloto.html" || pathname === "/piloto.js") return servePilotAsset(request, env);
     return env.ASSETS.fetch(request);
