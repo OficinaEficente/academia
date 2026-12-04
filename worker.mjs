@@ -125,6 +125,9 @@ async function servePilotAsset(request, env) {
 export default {
   fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname === "/") {
+      return env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
+    }
     if (pathname === "/oferta-pack" || pathname === "/oferta-pack/") {
       const offerAsset = new URL("/oferta-pack.html", request.url);
       return env.ASSETS.fetch(new Request(offerAsset, request));

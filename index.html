@@ -1,5 +1,130 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Academia Oficina Eficiente</title><meta name="description" content="Seu próximo nível começa na bancada. Portal de cursos da Academia Oficina Eficiente."><link rel="stylesheet" href="style.css"><link rel="icon" type="image/webp" href="/assets/academia-oficina-eficiente.webp"><link rel="stylesheet" href="/brand.css"></head><body>
-<header><a class="brand" href="#inicio"><img class="brand-logo" src="/assets/academia-oficina-eficiente.webp" width="960" height="320" alt="Academia Oficina Eficiente"></a><nav><a href="#inicio" class="active">Início</a><a href="#catalogo">Todos os cursos</a><a href="#lista">Minha lista</a></nav><button id="account" class="profile" aria-label="Informações da conta">OE</button></header>
-<main id="inicio"><section class="hero"><img src="assets/s10-cover.webp" alt="Chevrolet S10 clássica em uma oficina"><div class="shade"></div><div class="hero-content"><div class="eyebrow"><i></i> CONHECIMENTO QUE MOVE SUA OFICINA</div><h1>Seu próximo nível<br>começa na <em>bancada.</em></h1><p>Da primeira análise ao reparo completo. Aprenda direção hidráulica com quem vive a prática.</p><div class="hero-tags">S10 / BLAZER <span>•</span> SETOR E SEM-FIM</div><div class="actions"><button class="primary" onclick="openCourse('s10')">▶ Explorar este curso</button><a class="secondary" href="#catalogo">Ver catálogo ↓</a></div><small>UMA ASSINATURA. TODOS OS CURSOS.</small></div><div class="hero-number">01 <span>/ 07</span></div></section>
-<div class="content"><div class="demo"><span>PRÉVIA DO PORTAL</span> Explore o catálogo e a experiência de aula. Pagamento e vídeos serão conectados na próxima etapa.</div><section id="resume" hidden><div class="section-title"><h2>Continue de onde parou</h2><span>Seu aprendizado, no seu ritmo</span></div><div id="resumeCards" class="grid"></div></section><section id="catalogo"><div class="section-title"><div><div class="eyebrow">DA OFICINA PARA A SUA TELA</div><h2>Escolha seu próximo curso</h2></div><span>07 cursos no catálogo</span></div><div class="toolbar"><div class="filters"><button class="selected" data-filter="Todos">Todos</button><button data-filter="Chevrolet">Chevrolet</button><button data-filter="Fiat">Fiat</button><button data-filter="Volkswagen">Volkswagen</button><button data-filter="Ford">Ford</button><button data-filter="Peugeot">Peugeot</button></div><label class="search">⌕ <input id="search" placeholder="Buscar um curso..." aria-label="Buscar curso"></label></div><div id="courses" class="grid"></div><p id="empty" hidden>Nenhum curso encontrado. Tente outro nome ou categoria.</p></section><section id="lista"><div class="section-title"><h2>Minha lista</h2><span>Salvos para estudar depois</span></div><div id="saved" class="grid"></div><p id="savedEmpty" class="muted">Toque no + de um curso para guardar aqui.</p></section><section class="membership"><div><div class="eyebrow">SUA OFICINA EVOLUI COM VOCÊ</div><h2>Todo o conhecimento.<br>Uma única assinatura.</h2><p>Todos os cursos do catálogo, em um só lugar.</p></div><div><div class="price">R$ 49,90<span>/mês</span></div><button class="primary" id="plan">Conhecer a assinatura ↗</button><small>Plano proposto para o lançamento</small></div></section></div></main><footer><span>Academia Oficina Eficiente</span><span>Conhecimento que move seu negócio.</span></footer>
-<dialog id="lesson"><div class="dialog-top"><span id="courseLabel"></span><button onclick="document.getElementById('lesson').close()" aria-label="Fechar">✕</button></div><div class="lesson-layout"><div><div class="player"><img id="lessonImage" alt="Capa do curso"><div><span class="play">▶</span><h2 id="lessonTitle"></h2><p>Prévia da experiência de aula</p><small>As videoaulas serão conectadas após a integração com a hospedagem.</small></div></div><h2 id="moduleTitle"></h2><p class="muted">Estrutura demonstrativa. A sequência final será organizada com as aulas originais do curso.</p><button class="primary" id="complete">Marcar etapa como concluída ✓</button><p id="progressText" class="muted"></p></div><aside><h3>Trilha do curso</h3><div id="modules"></div></aside></div></dialog><dialog id="info"><button class="close" onclick="document.getElementById('info').close()" aria-label="Fechar">✕</button><div class="eyebrow">Academia Oficina Eficiente</div><h2 id="infoTitle"></h2><p id="infoBody"></p><button class="primary" onclick="document.getElementById('info').close()">Continuar explorando</button></dialog><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cursos online de reparo de caixas de direção hidráulica. Compre um curso avulso ou o pacote da Academia Oficina Eficiente e acesse a área de alunos.">
+  <title>Academia Oficina Eficiente | Cursos de Direção Hidráulica</title>
+  <link rel="icon" type="image/webp" href="/assets/academia-oficina-eficiente.webp">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/academia-home.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  <header class="site-header">
+    <div class="site-shell header-inner">
+      <a class="brand" href="/">
+        <img class="brand-logo" src="/assets/academia-oficina-eficiente.webp" alt="Academia Oficina Eficiente" width="960" height="320">
+      </a>
+      <a class="student-link" href="/piloto.html">Entrar na área de alunos <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="site-shell" id="conteudo">
+    <section class="hero" aria-labelledby="home-title">
+      <div class="hero-content">
+        <p class="eyebrow">Aulas gravadas · 1 ano de acesso</p>
+        <h1 id="home-title">Repare caixas de direção hidráulica na prática</h1>
+        <p class="hero-summary">Aprenda a desmontar, inspecionar e montar caixas de diferentes veículos. Escolha o curso da caixa que você precisa reparar ou acesse a coleção completa.</p>
+        <div class="hero-actions">
+          <a class="purchase-button purchase-primary" href="#cursos">
+            <span>Escolher um curso</span>
+            <small>R$ 89,00 por curso</small>
+          </a>
+          <a class="purchase-button purchase-secondary" href="https://www.systemautoparts.com.br/academia-da-direcao-hidraulica-pacote-com-10-cursos/">
+            <span>Comprar os 10 cursos</span>
+            <small>Pacote por R$ 497,00</small>
+          </a>
+        </div>
+      </div>
+      <div class="hero-photo">
+        <img src="/assets/palio-cover.webp" width="960" height="540" alt="Fiat Palio em uma oficina mecânica" fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="courses" id="cursos" aria-labelledby="courses-title">
+      <div class="courses-heading">
+        <h2 id="courses-title">Cursos avulsos</h2>
+        <p>Selecione um veículo para conhecer o treinamento.</p>
+      </div>
+      <ul class="course-grid">
+          <li class="course-card">
+            <a href="https://palio.oficinaeficiente.com.br/">
+              <img src="/assets/palio-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Fiat Palio Fire</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://gol.oficinaeficiente.com.br/">
+              <img src="/assets/gol-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Volkswagen Gol G5</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://fiesta.oficinaeficiente.com.br/">
+              <img src="/assets/fiesta-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Ford Fiesta Rocam</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://caixas10.oficinaeficiente.com.br/">
+              <img src="/assets/s10-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Chevrolet S10 e Blazer</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://corsa.oficinaeficiente.com.br/">
+              <img src="/assets/corsa-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Chevrolet Corsa DHB</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://monza.oficinaeficiente.com.br/">
+              <img src="/assets/monza-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Chevrolet Monza DHB</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://peugeot.oficinaeficiente.com.br/">
+              <img src="/assets/peugeot-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Peugeot 206</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://civic.oficinaeficiente.com.br/">
+              <img src="/assets/civic-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Honda Civic</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://escort.oficinaeficiente.com.br/">
+              <img src="/assets/escort-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Ford Escort</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li class="course-card">
+            <a href="https://astra.oficinaeficiente.com.br/">
+              <img src="/assets/astra-cover.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
+              <span class="course-card-name">Chevrolet Astra DHB</span>
+              <span class="course-card-action">Ver oferta <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-shell site-footer">
+    <p>Academia Oficina Eficiente</p>
+    <a href="/piloto.html">Já comprou? Acesse suas aulas</a>
+  </footer>
+</body>
+</html>
