@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel de aulas | Academia Oficina Eficiente</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { width:min(100% - 2rem, 1170px); margin:2rem auto 4rem }
+    .panel-header, .list-tools, .row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem }
+    .panel-header h1 { margin:0 }
+    .workspace { display:grid; grid-template-columns:minmax(260px, 1fr) minmax(0, 1.8fr); gap:1rem; margin-top:1.4rem; align-items:start }
+    .panel, .work-card { background:var(--panel); border:1px solid #2c3541; border-radius:12px; padding:clamp(1rem,2vw,1.5rem) }
+    #invitations { margin-top:1.4rem }
+    #invitations summary { cursor:pointer; font-weight:700 }
+    #invitation-fields { margin-top:1rem }
+    #invite-feedback:empty { display:none }
+    .panel h2 { margin:0 0 .75rem; font-size:1.15rem }
+    .work-card h2 { margin:0 0 .5rem }
+    .panel form, .panel fieldset, .field { display:grid; gap:.5rem }
+    .panel form, .field { margin-bottom:.75rem }
+    .panel fieldset { border:0; padding:0; margin:0; min-width:0 }
+    .panel input:not([type=checkbox]), .panel select, .panel textarea { width:100%; font:inherit; padding:.7rem; border:1px solid #3e4958; border-radius:6px; color:inherit; background:#0e131a }
+    textarea { min-height:12rem; resize:vertical }
+    .lesson-list, #material-list { display:grid; gap:.5rem; padding:0; list-style:none; margin:.8rem 0 0 }
+    .lesson-row { width:100%; display:grid; gap:.35rem; text-align:left; padding:.8rem; color:#f5f5f4; border:1px solid #35404c; border-radius:7px; background:#171e28 }
+    .lesson-row[aria-current=true] { border-color:var(--gold) }
+    .lesson-row small, .subtle { color:#b6c1cf }
+    .lesson-row[data-published=true] small { color:#9ed9aa }
+    .editor-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:.75rem }
+    .editor-sections { display:flex; flex-wrap:wrap; gap:.5rem; border-bottom:1px solid #34404d; padding-bottom:.7rem; margin:1rem 0 }
+    .editor-sections button[aria-pressed=true] { border-color:var(--gold); color:var(--gold) }
+    .publish { display:flex; align-items:center; gap:.5rem; margin:.5rem 0 .75rem }
+    .row span { flex:1; overflow-wrap:anywhere }
+    .secondary { padding:.6rem .8rem }
+    button:disabled { opacity:.6; cursor:wait }
+    button:focus-visible, a:focus-visible { outline:2px solid var(--gold); outline-offset:3px }
+    [hidden] { display:none!important }
+    @media (max-width:730px) { .workspace { grid-template-columns:1fr } }
+  </style>
+  <script type="module" src="/painel.js?v=6"></script>
+  <link rel="icon" type="image/webp" href="/assets/academia-oficina-eficiente.webp">
+  <link rel="stylesheet" href="/brand.css">
+</head>
+<body>
+  <header><a class="brand" href="/piloto.html"><img class="brand-logo" src="/assets/academia-oficina-eficiente.webp" width="960" height="320" alt="Academia Oficina Eficiente"></a></header>
+  <main>
+    <div class="panel-header">
+      <h1>Painel de aulas</h1>
+      <a class="secondary" href="/piloto.html">Voltar à Academia</a>
+    </div>
+    <p id="editor-status" role="status">Verificando acesso ao painel…</p>
+    <div id="editor" hidden>
+      <details id="invitations" class="panel">
+        <summary>Convites de acesso</summary>
+        <form id="invite-form">
+          <div id="invitation-fields" class="editor-grid">
+            <label class="field" for="invite-email">E-mail do aluno
+              <input id="invite-email" type="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label class="field" for="invite-course">Curso
+              <select id="invite-course" required><option value="">Selecione</option></select>
+            </label>
+            <label class="field" for="invite-purpose">Tipo de acesso
+              <select id="invite-purpose" required>
+                <option value="">Selecione</option>
+                <option value="external">Compra externa</option>
+                <option value="test">Teste</option>
+              </select>
+            </label>
+            <label class="field" for="invite-period">Validade do acesso
+              <select id="invite-period" required>
+                <option value="week">7 dias</option>
+                <option value="month">30 dias</option>
+                <option value="quarter">90 dias</option>
+                <option value="year" selected>1 ano</option>
+                <option value="date">Data personalizada</option>
+              </select>
+            </label>
+            <label class="field" id="invite-expiry-field" for="invite-expires-on" hidden>Último dia de acesso
+              <input id="invite-expires-on" type="date" disabled>
+            </label>
+          </div>
+          <p class="subtle">Para reenviar um convite vigente, confira a validade. O prazo escolhido atualiza o acesso existente.</p>
+          <div><button id="invite-submit" class="primary" type="submit">Enviar convite</button></div>
+          <p id="invite-feedback" role="status"></p>
+        </form>
+      </details>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="lessons-title">
+          <div class="list-tools">
+            <h2 id="lessons-title">Aulas</h2>
+            <button class="primary" id="new-lesson" type="button">Nova aula</button>
+          </div>
+          <label class="field" for="course">Curso <select id="course"></select></label>
+          <label class="field" for="lesson-search">Buscar aula <input type="search" id="lesson-search"></label>
+          <label class="field" for="lesson-status">Publicação
+            <select id="lesson-status">
+              <option value="">Todas</option>
+              <option value="published">Publicadas</option>
+              <option value="draft">Rascunhos</option>
+            </select>
+          </label>
+          <input type="hidden" id="lesson">
+          <ul class="lesson-list" id="lesson-list" aria-label="Aulas do curso"></ul>
+        </section>
+        <section class="panel" aria-labelledby="editing-title">
+          <h2 id="editing-title">Nova aula</h2>
+          <div class="editor-sections" aria-label="Seções da aula">
+            <button id="content-view" class="secondary" aria-pressed="true" type="button">Conteúdo</button>
+            <button id="materials-view" class="secondary" aria-pressed="false" type="button">Downloads</button>
+          </div>
+          <form id="lesson-form">
+            <fieldset id="lesson-fields">
+              <label class="field" for="lesson-title">Título <input id="lesson-title" required maxlength="160"></label>
+              <div class="editor-grid">
+                <label class="field" for="lesson-slug">Identificador da aula <input id="lesson-slug" required maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+                <label class="field" for="lesson-position">Ordem na trilha <input id="lesson-position" type="number" min="0" max="100000" step="1" required></label>
+              </div>
+              <div class="editor-grid">
+                <label class="field" for="lesson-video-provider">Hospedagem do vídeo
+                  <select id="lesson-video-provider">
+                    <option value="safevideo">Eduzz SafeVideo</option>
+                    <option value="cloudflare">Cloudflare Stream</option>
+                  </select>
+                </label>
+                <label class="field" for="lesson-video">Vídeo <input id="lesson-video" maxlength="240"></label>
+              </div>
+              <label class="field" for="lesson-module">Módulo <input id="lesson-module" maxlength="160"></label>
+              <label class="field" for="lesson-body">Texto da aula <textarea id="lesson-body" maxlength="30000"></textarea></label>
+              <label class="publish"><input id="lesson-published" type="checkbox"> Aula publicada</label>
+              <div><button class="primary" type="submit">Salvar aula</button></div>
+            </fieldset>
+          </form>
+          <div id="attachments" hidden>
+            <p id="attachment-help" class="subtle" hidden>Salve a aula para anexar apostilas e outros arquivos.</p>
+            <ul id="material-list"></ul>
+            <form id="upload-form">
+              <fieldset id="upload-fields">
+                <label class="field" for="file">Anexar arquivo de até 25 MB <input id="file" type="file" required accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.docx,.xlsx,.pptx"></label>
+                <div><button class="primary" type="submit">Enviar arquivo</button></div>
+              </fieldset>
+            </form>
+          </div>
+          <p id="editor-feedback" role="status"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

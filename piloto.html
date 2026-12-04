@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Entrar | Academia Oficina Eficiente</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { width:min(100% - 2rem, 780px); margin:3rem auto }
+    section { background:var(--panel); padding:clamp(1rem, 4vw, 2rem); border-radius:12px }
+    form { display:grid; gap:12px; max-width:380px; margin-top:1.25rem }
+    input { padding:10px; width:100%; font:inherit }
+    .password-field { display:flex;align-items:stretch;gap:.5rem }
+    .password-field input { min-width:0 }
+    .password-toggle { flex:none }
+    .password-dicas { margin:0;padding:0;list-style:none;color:#b6c1cf;line-height:1.55 }
+    .password-dicas span { display:inline-block;width:1.25em }
+    .password-dicas .valid { color:#8be1a2 }
+    .auth-actions { display:flex; flex-wrap:wrap; gap:.5rem }
+    button:disabled { opacity:.6; cursor:wait }
+    main:has(#classroom:not([hidden])) { width:min(100% - 2rem, 1150px) }
+    #status:empty { display:none }
+    .session-actions { margin:1rem 0 }
+    #lesson-title { margin-top:0 }
+    iframe { width:100%; aspect-ratio:16/9; border:0; display:block; border-radius:6px; background:#090d12 }
+    #course-trail h4 { margin:.85rem 0 .4rem; color:#adb7c4; font-size:.85rem }
+    #course-trail button { font-size:.875rem }
+    .lesson-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; margin-top:1.25rem }
+    .pilot-course-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.8rem }
+    .pilot-course-card { display:grid;align-content:start;justify-items:start;gap:.55rem;padding:.85rem;background:#101720;border:1px solid #334151;border-radius:8px }
+    .pilot-course-card h3,.pilot-course-card p { margin:0 }
+    .pilot-course-card img { width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px }
+    .locked-cover { filter:grayscale(1);opacity:.8 }
+    #my-courses,#catalogo { margin-top:1.5rem }
+    #course-trail button.completed::before { content:'✓ ';color:var(--gold) }
+    #progress-status:empty { display:none }
+    #downloads { display:flex; flex-wrap:wrap; gap:.65rem; padding:0; list-style:none }
+    [hidden] { display:none !important }
+  </style>
+  <script type="module" src="/piloto.js?v=17"></script>
+  <link rel="icon" type="image/webp" href="/assets/academia-oficina-eficiente.webp">
+  <link rel="stylesheet" href="/brand.css">
+</head>
+<body>
+  <header><a class="brand" href="/"><img class="brand-logo" src="/assets/academia-oficina-eficiente.webp" width="960" height="320" alt="Academia Oficina Eficiente"></a></header>
+  <main>
+    <section aria-labelledby="title">
+      <h1 id="title">Entre na Academia</h1>
+      <p id="status" role="status">Carregando o login…</p>
+      <form id="email-form" hidden>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" autocomplete="username" type="email" required>
+        <label for="password">Senha</label>
+        <div class="password-field">
+          <input id="password" name="password" autocomplete="current-password" type="password" required>
+          <button type="button" class="secondary password-toggle" data-password-toggle="a senha" aria-controls="password" aria-label="Mostrar a senha">Mostrar</button>
+        </div>
+        <button class="primary">Entrar</button>
+        <div class="auth-actions">
+          <button id="first-access" type="button" class="secondary">Criar minha senha</button>
+          <button id="forgot-password" type="button" class="secondary">Esqueci minha senha</button>
+        </div>
+      </form>
+      <form id="link-form" hidden>
+        <label for="link-email">E-mail da sua conta na Academia</label>
+        <input id="link-email" name="email" autocomplete="email" type="email" required>
+        <button class="primary">Enviar link</button>
+        <button type="button" class="secondary" data-back-login>Voltar ao login</button>
+      </form>
+      <form id="code-form" hidden>
+        <label for="code">Se o e-mail trouxer um código, digite-o aqui</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required>
+        <button class="primary">Validar código</button>
+        <button type="button" class="secondary" data-back-login>Voltar ao login</button>
+      </form>
+      <form id="invite-form" hidden>
+        <label for="invite-email">E-mail que recebeu o link</label>
+        <input id="invite-email" name="email" autocomplete="email" type="email" maxlength="254" required>
+        <button id="accept-invite" type="submit">Continuar</button>
+        <button type="button" class="secondary" data-back-login>Voltar ao login</button>
+      </form>
+      <form id="new-password-form" hidden>
+        <label for="new-password">Nova senha</label>
+        <div class="password-field">
+          <input id="new-password" aria-describedby="password-requirements" name="password" autocomplete="new-password" type="password" minlength="8" required>
+          <button type="button" class="secondary password-toggle" data-password-toggle="a senha" aria-controls="new-password" aria-label="Mostrar a senha">Mostrar</button>
+        </div>
+        <div id="password-requirements">
+          <strong>Dicas para uma senha forte</strong>
+          <ul class="password-dicas">
+            <li id="password-length"><span aria-hidden="true">○</span>Pelo menos 8 caracteres</li>
+            <li id="password-uppercase"><span aria-hidden="true">○</span>Uma letra maiúscula</li>
+            <li id="password-symbol"><span aria-hidden="true">○</span>Um caractere especial, como ! ou @</li>
+          </ul>
+          <p id="password-feedback" class="muted" role="status">0 de 3 dicas atendidas.</p>
+        </div>
+        <label for="confirm-password">Confirme a nova senha</label>
+        <div class="password-field">
+          <input id="confirm-password" name="confirm-password" autocomplete="new-password" type="password" minlength="8" required>
+          <button type="button" class="secondary password-toggle" data-password-toggle="a confirmação da senha" aria-controls="confirm-password" aria-label="Mostrar a confirmação da senha">Mostrar</button>
+        </div>
+        <p class="muted">Esta senha vale para os serviços que usam a mesma conta da Oficina Eficiente.</p>
+        <button id="save-password" class="primary">Salvar senha e entrar</button>
+        <button id="cancel-password" type="button" class="secondary">Cancelar</button>
+      </form>
+      <div id="session" hidden>
+        <div class="session-actions">
+          <button id="retry-access" class="primary" hidden>Verificar acesso novamente</button>
+          <a id="admin-link" class="secondary" href="/painel.html" hidden>Painel de aulas</a>
+          <button id="exit" class="secondary">Sair</button>
+        </div>
+        <div id="classroom" class="lesson-layout" hidden>
+          <div aria-labelledby="lesson-title">
+            <h2 id="lesson-title"></h2>
+            <div id="player"></div>
+            <div class="session-actions"><button id="complete-lesson" class="secondary" type="button" aria-pressed="false">Marcar como concluída</button></div>
+            <p id="progress-status" role="status"></p>
+            <div id="lesson-text" class="lesson-text" hidden></div>
+            <div id="lesson-materials" hidden>
+              <h3>Downloads</h3>
+              <ul id="downloads"></ul>
+            </div>
+          </div>
+          <aside aria-labelledby="trail-title">
+            <h3 id="trail-title">Trilha do curso</h3>
+            <div id="course-trail"></div>
+          </aside>
+        </div>
+        <section id="my-courses" aria-labelledby="my-courses-title" hidden>
+          <h2 id="my-courses-title">Meus cursos</h2>
+          <p id="owned-empty" hidden>Seus cursos comprados aparecem aqui.</p>
+          <div id="owned-courses" class="pilot-course-grid"></div>
+        </section>
+      </div>
+    </section>
+    <section id="catalogo" aria-labelledby="catalogo-title">
+      <h2 id="catalogo-title">Todos os cursos</h2>
+      <p>Escolha um curso avulso por <strong>R$ 89</strong> ou o pacote completo com <strong>10 cursos por R$ 497</strong>. O acesso vale por 1 ano.</p>
+      <p class="muted">A compra do pacote está em preparação.</p>
+      <div id="all-courses" class="pilot-course-grid"></div>
+    </section>
+  </main>
+</body>
+</html>
