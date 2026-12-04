@@ -25,7 +25,7 @@ let expiryTimer;
 const displayDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
 let writes = Promise.resolve();
 const completion = byId("complete-lesson");
-const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"],["astra","Chevrolet Astra 2011"]];
+const courseOffers = [["palio","Família Palio"],["gol","Gol G5"],["fiesta","Fiesta Rocam"],["s10","S10 e Blazer"],["corsa","Corsa DHB"],["monza","Monza Tubarão"],["peugeot","Peugeot 206"],["civic","Honda Civic"],["escort","Ford Escort"],["astra","Chevrolet Astra 2011"],["diagnostico","Diagnóstico e reparo de direção hidráulica"]];
 const courseDescriptions = {
   "palio": "Reparo da caixa de direção hidráulica da família Fiat Palio, da desmontagem ao teste de bancada.",
   "gol": "Reparo da caixa KOYO/JTEKT. Remoção no carro, desmontagem na bancada, montagem e reinstalação.",
@@ -378,7 +378,8 @@ completion.addEventListener("click", () => run(completion, async () => {
 function catalogCard(slug, title, owned) {
   const access = courseAccess.get(slug);
   const expired = access && !access.active;
-  const comingSoon = slug === "astra" && !publishedCourses.has(slug);
+  const comingSoon = !publishedCourses.has(slug);
+  const price = slug === "diagnostico" ? "R$ 497" : "R$ 89";
   const card = document.createElement("article");
   card.className = "pilot-course-card";
   const description = Object.hasOwn(courseDescriptions, slug) ? courseDescriptions[slug] : "";
@@ -395,7 +396,7 @@ function catalogCard(slug, title, owned) {
   const status = document.createElement("p");
   status.textContent = access?.staffPreview ? "Acesso de administrador"
     : owned ? "Liberado até " + displayDate.format(new Date(access.expires_at))
-    : expired ? "Acesso vencido" : comingSoon ? "Em breve" : "Curso avulso · R$ 89";
+    : expired ? "Acesso vencido" : comingSoon ? "Em breve" : "Curso avulso · " + price;
   let action;
   if (owned) {
     action = document.createElement("button");
@@ -479,7 +480,7 @@ async function checkAccess(requestedCourse) {
       return;
     }
     if (!access.ok || !catalog.ok) throw new Error("Access check failed");
-    const courses = (await catalog.json()).filter(course => course.slug !== "diagnostico");
+    const courses = await catalog.json();
     publishedCourses = new Map(courses.map(course => [course.slug, course]));
     courseAccess = new Map((await access.json()).filter(row => publishedCourses.has(row.course_slug)).map(row => [row.course_slug, row]));
     if (staff) {
