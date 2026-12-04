@@ -39,6 +39,23 @@ h1 { margin: .65rem 0 1.1rem; font-size: clamp(2.2rem, 5.3vw, 4.25rem); line-hei
 .offer-pricing h2 { margin: 0; font-size: 1.15rem; }
 .offer-price { font-size: clamp(2.3rem, 5vw, 3.3rem); font-weight: 800; letter-spacing: -.05em; margin: .35rem 0; }
 .offer-savings { margin: 0 0 1.2rem; color: var(--muted); line-height: 1.4; }
+.offer-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin: 0 0 .9rem;
+  padding: .65rem .8rem;
+  border: 1px solid #6a5428;
+  border-radius: 6px;
+  color: var(--ink);
+  background: #211b13;
+  font-size: .9rem;
+}
+#pack-countdown { color: var(--gold); font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.offer-expired { color: var(--muted); line-height: 1.45; margin: 0 0 .85rem; }
+.offer-expired:empty { display: none; }
 .offer-button { display: block; text-align: center; padding: .9rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; }
 .offer-primary { background: var(--gold); color: #17110a; }
 .offer-primary:hover { background: #ffcf62; }

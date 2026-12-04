@@ -19,9 +19,56 @@ const directOffers = new Map([
   ["diagnostico", "diagnostico-e-reparo-de-direcao-hidraulica"],
 ]);
 
+function offerDeadline() {
+  const deadline = Date.now() + 10 * 60 * 1000;
+  const key = "academia.pack-offer.deadline";
+
+  try {
+    const saved = Number(localStorage.getItem(key));
+    if (Number.isSafeInteger(saved) && saved > 0 && saved <= deadline) return saved;
+    localStorage.setItem(key, String(deadline));
+  } catch {
+    // Keep the countdown working in this page when browser storage is unavailable.
+  }
+  return deadline;
+}
+
+function showPackOffer() {
+  const panel = document.querySelector("#pack-window");
+  const countdown = document.querySelector("#pack-countdown");
+  const link = document.querySelector("#pack-link");
+  const expired = document.querySelector("#pack-expired");
+  const deadline = offerDeadline();
+  let interval;
+
+  function update() {
+    const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const remainder = String(seconds % 60).padStart(2, "0");
+    const time = minutes + ":" + remainder;
+    if (countdown.textContent !== time) countdown.textContent = time;
+
+    if (seconds === 0) {
+      clearInterval(interval);
+      link.hidden = true;
+      link.removeAttribute("href");
+      expired.textContent = "O prazo para escolher o pacote nesta página terminou.";
+    }
+    return seconds > 0;
+  }
+
+  panel.hidden = false;
+  link.hidden = !update();
+  if (!link.hidden) interval = setInterval(update, 250);
+  link.addEventListener("click", event => {
+    if (!update()) event.preventDefault();
+  });
+}
+
 if (directOffers.has(selection)) {
   location.replace(store + directOffers.get(selection) + "/");
 } else {
+  showPackOffer();
   const picker = document.querySelector("#course-picker");
   const select = document.querySelector("#course-select");
   const details = document.querySelector("#selected-details");
