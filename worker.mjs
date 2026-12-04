@@ -126,9 +126,8 @@ export default {
   fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
-    if (url.hostname === "academia.oficinaeficiente.com.br" && ["/", "/index.html"].includes(pathname)) {
-      url.pathname = "/piloto.html";
-      return Response.redirect(url.href, 302);
+    if (pathname === "/") {
+      return env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
     }
     if (pathname === "/oferta-pack" || pathname === "/oferta-pack/") {
       const offerAsset = new URL("/oferta-pack.html", request.url);
