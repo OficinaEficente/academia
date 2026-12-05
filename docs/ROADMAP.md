@@ -112,3 +112,10 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 - [wBuy — API e webhooks](https://ajuda.wbuy.com.br/configuracoes-gerais/api-e-webhooks)
 - [Eduzz — Incorporação de vídeos pelo SafeVideo](https://ajuda.eduzz.com/hc/pt-br/articles/5806973802267)
 - [Eduzz — Central de solução de erros do SafeVideo](https://ajuda.eduzz.com/hc/pt-br/articles/27288783948187)
+
+
+## Páginas dos cursos avulsos
+
+Os dez cursos do catálogo e o Diagnóstico têm os arquivos da oferta em `cursos/<slug>/`, no Worker `academia`. As páginas dos dez cursos usam `cursos.oficinaeficiente.com.br` para manter os scripts de formulário e de marketing em uma origem separada do login. Os atalhos `academia.oficinaeficiente.com.br/<slug>` levam à página correspondente e preservam os parâmetros de campanha. O Diagnóstico é servido diretamente em `/diagnostico`.
+
+Antes de direcionar o catálogo e os endereços antigos para o novo domínio, validar a exibição do AtendeIA, a reprodução das mídias públicas autorizadas e a configuração do Worker para as conversões que hoje são enviadas pelo servidor. As páginas migradas oferecem o formulário no endereço antigo como alternativa durante essa etapa. Retirar essa alternativa antes de ligar o redirecionamento dos endereços antigos, para evitar ciclos.
