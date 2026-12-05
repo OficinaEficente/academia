@@ -1,3 +1,4 @@
+import { serveCourseLanding } from "./course-landings.mjs";
 import { handleFirstAccess, handleOnboarding } from "./onboarding.mjs";
 import { handleWbuyWebhook } from "./wbuy.mjs";
 
@@ -126,15 +127,14 @@ export default {
   fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
+    const landing = serveCourseLanding(request, env, url);
+    if (landing) return landing;
     if (pathname === "/") {
       return env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
     }
     if (pathname === "/oferta-pack" || pathname === "/oferta-pack/") {
       const offerAsset = new URL("/oferta-pack.html", request.url);
       return env.ASSETS.fetch(new Request(offerAsset, request));
-    }
-    if (pathname === "/diagnostico" || pathname === "/diagnostico/") {
-      return env.ASSETS.fetch(new Request(new URL("/diagnostico.html", request.url), request));
     }
     if (pathname.startsWith("/api/")) return handleApi(request, env, pathname);
     if (pathname === "/piloto.html" || pathname === "/piloto.js") return servePilotAsset(request, env);

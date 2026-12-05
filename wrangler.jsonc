@@ -12,10 +12,14 @@
       "/api/*",
       "/oferta-pack",
       "/oferta-pack/",
-      "/diagnostico",
-      "/diagnostico/",
       "/piloto.html",
-      "/piloto.js"
+      "/piloto.js",
+      "/cursos/*",
+      "/config.js",
+      "/diagnostico.html",
+      "/diagnostico.css",
+      "/painel.html",
+      "/painel.js"
     ]
   },
   "previews": {
@@ -43,5 +47,16 @@
     "ACADEMIA_INVITE_URL": "https://academia.oficinaeficiente.com.br/piloto.html",
     "SUPABASE_URL": "https://acdskpcmcglfwhablhxg.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_mtVruW8I6oJ-TJHnKRbDOA_VDiNovR0"
-  }
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "academia.oficinaeficiente.com.br",
+      "custom_domain": true
+    },
+    {
+      "pattern": "cursos.oficinaeficiente.com.br",
+      "custom_domain": true
+    }
+  ]
 }

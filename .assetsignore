@@ -15,5 +15,5 @@
 !/oferta-pack.css
 !/oferta-pack.js
 !/academia-home.css
-!/diagnostico.html
-!/diagnostico.css
+!/cursos/
+!/cursos/**

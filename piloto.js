@@ -409,7 +409,7 @@ function catalogCard(slug, title, owned) {
     });
   } else if (!comingSoon) {
     action = document.createElement("a");
-    action.href = publishedCourses.get(slug)?.sales_url ?? "https://" + (slug === "s10" ? "caixas10" : slug) + ".oficinaeficiente.com.br/";
+    action.href = publishedCourses.get(slug)?.sales_url ?? "/" + slug;
     action.textContent = expired ? "Renovar acesso" : "Comprar curso";
   }
   card.append(heading);
