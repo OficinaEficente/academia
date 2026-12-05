@@ -12,6 +12,8 @@
       "/api/*",
       "/oferta-pack",
       "/oferta-pack/",
+      "/diagnostico",
+      "/diagnostico/",
       "/piloto.html",
       "/piloto.js"
     ]

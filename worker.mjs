@@ -133,6 +133,9 @@ export default {
       const offerAsset = new URL("/oferta-pack.html", request.url);
       return env.ASSETS.fetch(new Request(offerAsset, request));
     }
+    if (pathname === "/diagnostico" || pathname === "/diagnostico/") {
+      return env.ASSETS.fetch(new Request(new URL("/diagnostico.html", request.url), request));
+    }
     if (pathname.startsWith("/api/")) return handleApi(request, env, pathname);
     if (pathname === "/piloto.html" || pathname === "/piloto.js") return servePilotAsset(request, env);
     return env.ASSETS.fetch(request);
