@@ -98,7 +98,7 @@ O piloto deve cobrir reprodução autorizada, tentativa de abrir a aula com outr
 ## Produção e curso de Diagnóstico
 
 - O domínio oficial abre o login da Academia. A integração de pedidos configurada na wBuy continua apontando para o webhook da prévia durante as verificações.
-- **Diagnóstico e reparo de direção hidráulica** é uma oferta independente de R$ 497. O produto wBuy `Curso0013` (ID `5999544`) está mapeado ao curso `diagnostico` e a página de apresentação está em `/diagnostico`. A trilha da Turma 21 tem 29 blocos e 6 h 43 min de vídeo editado. Os 29 MP4 foram verificados, todos abaixo de 20 minutos. Concluir o processamento no SafeVideo, vincular os players aos rascunhos e validar a reprodução no domínio oficial antes de abrir as vendas. O pacote existente continua composto pelos dez cursos de lançamento.
+- **Diagnóstico e reparo de direção hidráulica** é uma oferta independente de R$ 497. O produto wBuy `Curso0013` (ID `5999544`) está mapeado ao curso `diagnostico` e a página de apresentação está em `/diagnostico`. A trilha da Turma 21 tem 29 blocos e 6 h 43 min de vídeo editado. Os 29 MP4 foram verificados, todos abaixo de 20 minutos. Os 29 players do SafeVideo estão vinculados às aulas publicadas. A reprodução foi testada no domínio oficial na abertura, na aula de máquina de teste e no encerramento. O produto está disponível para venda na wBuy. O pacote existente continua composto pelos dez cursos de lançamento.
 - Antes de divulgar a produção, verifique em uma conta de teste o login, o redirecionamento dos e-mails do Supabase para o domínio oficial, a reprodução SafeVideo nesse domínio e a entrega automática após uma compra aprovada.
 
 ## Decisões em aberto
